@@ -51,16 +51,52 @@ function decodeEntities(str) {
     .trim();
 }
 
-function formatDuration(iso) {
-  if (!iso || typeof iso !== "string") return "";
-  const match = iso.match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
+function formatDuration(raw) {
+  if (!raw) return "";
+  if (Array.isArray(raw)) return formatDuration(raw[0]);
+  if (typeof raw === "object") return formatDuration(raw["@value"] || raw.value || raw.text || "");
+  const iso = String(raw).trim();
+  if (!iso) return "";
+
+  // Match full ISO-8601 durations like PT15M, PT1H30M, P0Y0M0DT0H20M0S
+  const match = iso.match(
+    /^P(?:\d+Y)?(?:\d+M)?(?:\d+W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i
+  );
   if (!match) return decodeEntities(iso);
-  const [, d, h, m] = match;
+
+  const d = parseInt(match[1] || "0", 10);
+  const h = parseInt(match[2] || "0", 10);
+  const m = parseInt(match[3] || "0", 10);
   const parts = [];
-  if (d) parts.push(`${d}d`);
-  if (h) parts.push(`${h} hr`);
-  if (m) parts.push(`${m} min`);
+  if (d > 0) parts.push(`${d}d`);
+  if (h > 0) parts.push(`${h} hr`);
+  if (m > 0) parts.push(`${m} min`);
   return parts.join(" ");
+}
+
+function extractTimeFromHtml(html, type) {
+  // 1. Check HTML microdata (itemprop="prepTime" / "cookTime" / "totalTime")
+  const microRegex = new RegExp(
+    `itemprop=["']${type}Time["'][^>]*(?:content|datetime)=["']([^"']+)["']`,
+    "i"
+  );
+  const microMatch = html.match(microRegex);
+  if (microMatch) {
+    const formatted = formatDuration(microMatch[1]);
+    if (formatted) return formatted;
+  }
+
+  // 2. Fallback: scan visible text for "Prep Time: 15 mins", "Cook Time 1 hr 20 min", etc.
+  const text = html.replace(/<script[\s\S]*?<\/script>/gi, " ")
+                   .replace(/<style[\s\S]*?<\/style>/gi, " ")
+                   .replace(/<[^>]+>/g, " ")
+                   .replace(/\s+/g, " ");
+  const labelRegex = new RegExp(
+    `\\b${type}\\s*time\\s*:?\\s*(\\d+\\s*(?:hrs?|hours?|h)\\s*(?:\\d+\\s*(?:mins?|minutes?|m))?|\\d+\\s*(?:mins?|minutes?|m))`,
+    "i"
+  );
+  const textMatch = text.match(labelRegex);
+  return textMatch ? textMatch[1].replace(/\s+/g, " ").trim() : "";
 }
 
 function extractImage(img) {
@@ -180,6 +216,7 @@ export default async (req) => {
     return new Response(JSON.stringify({ error: "Missing ?url= parameter" }), {
       status: 400,
       headers: CORS_HEADERS
+      
     });
   }
 
@@ -274,9 +311,9 @@ export default async (req) => {
         title: decodeEntities(recipeNode.name) || titleFallback,
         description: decodeEntities(recipeNode.description) || descFallback,
         image: extractImage(recipeNode.image) || imageFallback,
-        prepTime: formatDuration(recipeNode.prepTime),
-        cookTime: formatDuration(recipeNode.cookTime),
-        totalTime: formatDuration(recipeNode.totalTime),
+        prepTime: formatDuration(recipeNode.prepTime) || extractTimeFromHtml(html, "prep"),
+        cookTime: formatDuration(recipeNode.cookTime) || extractTimeFromHtml(html, "cook"),
+        totalTime: formatDuration(recipeNode.totalTime) || extractTimeFromHtml(html, "total"),
         servings: parseServings(recipeNode.recipeYield),
         category: decodeEntities(rawCat) || "Dinner",
         ingredients,
