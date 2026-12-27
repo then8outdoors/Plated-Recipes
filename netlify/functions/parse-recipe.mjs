@@ -84,13 +84,39 @@ function formatDuration(raw) {
     return parts.join(" ");
   }
 
-  // 3. Plain text fallback — reject junk without digits (like ":" or "-")
+  // 3. Bare number (minutes)
+  if (/^\d+$/.test(iso)) {
+    const mins = parseInt(iso, 10);
+    return mins > 0 ? `${mins} min` : "";
+  }
+
+  // 4. Plain text — reject anything without digits (such as ":" or "-")
   const cleaned = decodeEntities(iso);
   return /\d/.test(cleaned) ? cleaned : "";
 }
 
+function extractWprmTime(html, type) {
+  const getUnit = (unit) => {
+    const re = new RegExp(`wprm-recipe-${type}_time-${unit}[^>]*>\\s*(\\d+)`, "i");
+    const m = html.match(re);
+    return m ? parseInt(m[1], 10) : 0;
+  };
+  const d = getUnit("days");
+  const h = getUnit("hours");
+  const m = getUnit("minutes");
+  const parts = [];
+  if (d > 0) parts.push(`${d}d`);
+  if (h > 0) parts.push(`${h} hr`);
+  if (m > 0) parts.push(`${m} min`);
+  return parts.join(" ");
+}
+
 function extractTimeFromHtml(html, type) {
-  // 1. HTML microdata attribute in either order (itemprop before or after content/datetime)
+  // 1. WP Recipe Maker (used by The Defined Dish and many WordPress food blogs)
+  const wprm = extractWprmTime(html, type);
+  if (wprm) return wprm;
+
+  // 2. HTML microdata attribute in either order
   const microAttr = new RegExp(
     `<[^>]+(?:itemprop=["']${type}Time["'][^>]*(?:content|datetime)=["']([^"']+)["']|(?:content|datetime)=["']([^"']+)["'][^>]*itemprop=["']${type}Time["'])`,
     "i"
@@ -101,7 +127,7 @@ function extractTimeFromHtml(html, type) {
     if (formatted) return formatted;
   }
 
-  // 2. HTML microdata inner text (e.g. <span itemprop="prepTime">15 mins</span>)
+  // 3. HTML microdata inner text
   const microInner = new RegExp(`itemprop=["']${type}Time["'][^>]*>([^<]{1,40})<`, "i");
   const innerMatch = html.match(microInner);
   if (innerMatch) {
@@ -109,7 +135,7 @@ function extractTimeFromHtml(html, type) {
     if (formatted) return formatted;
   }
 
-  // 3. Visible text scan (decode &nbsp; and entities first)
+  // 4. Visible text scan (decode entities like &nbsp; first)
   const text = decodeEntities(
     html
       .replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -132,7 +158,6 @@ function extractTimeFromHtml(html, type) {
 
   return "";
 }
-
 
 function extractImage(img) {
   if (!img) return "";
@@ -228,11 +253,20 @@ async function fetchWithFallback(url) {
   }
 
   // Fallback to Scrape.do when direct AWS IP is blocked (403/429)
-  const scrapeToken = process.env.SCRAPE_DO_TOKEN;
+  const scrapeToken =
+    (typeof Netlify !== "undefined" && Netlify.env?.get("SCRAPE_DO_TOKEN")) ||
+    process.env.SCRAPE_DO_TOKEN;
+
   if (scrapeToken && (lastStatus === 403 || lastStatus === 429)) {
-    const proxyUrl = `https://api.scrape.do/?token=${encodeURIComponent(scrapeToken)}&url=${encodeURIComponent(url)}`;
-    const proxyRes = await fetch(proxyUrl);
+    const base = `https://api.scrape.do/?token=${encodeURIComponent(scrapeToken)}&url=${encodeURIComponent(url)}`;
+    let proxyRes = await fetch(base);
     if (proxyRes.ok) return { ok: true, html: await proxyRes.text() };
+
+    // Retry with residential proxy for strict bot protection
+    if (proxyRes.status === 403 || proxyRes.status === 429) {
+      proxyRes = await fetch(`${base}&super=true`);
+      if (proxyRes.ok) return { ok: true, html: await proxyRes.text() };
+    }
     lastStatus = proxyRes.status;
   }
 
@@ -251,7 +285,6 @@ export default async (req) => {
     return new Response(JSON.stringify({ error: "Missing ?url= parameter" }), {
       status: 400,
       headers: CORS_HEADERS
-      
     });
   }
 
@@ -308,6 +341,7 @@ export default async (req) => {
     if (!recipeNode) {
       return new Response(
         JSON.stringify({
+          parserVersion: "v3",
           parsedFrom: "opengraph",
           title: titleFallback,
           description: descFallback,
@@ -342,13 +376,19 @@ export default async (req) => {
 
     return new Response(
       JSON.stringify({
+        parserVersion: "v3",
         parsedFrom: "json-ld",
         title: decodeEntities(recipeNode.name) || titleFallback,
         description: decodeEntities(recipeNode.description) || descFallback,
         image: extractImage(recipeNode.image) || imageFallback,
         prepTime: formatDuration(recipeNode.prepTime) || extractTimeFromHtml(html, "prep"),
-        cookTime: formatDuration(recipeNode.cookTime || recipeNode.performTime) || extractTimeFromHtml(html, "cook"),,
+        cookTime: formatDuration(recipeNode.cookTime || recipeNode.performTime) || extractTimeFromHtml(html, "cook"),
         totalTime: formatDuration(recipeNode.totalTime) || extractTimeFromHtml(html, "total"),
+        _rawTimes: {
+          prep: recipeNode.prepTime || null,
+          cook: recipeNode.cookTime || null,
+          total: recipeNode.totalTime || null
+        },
         servings: parseServings(recipeNode.recipeYield),
         category: decodeEntities(rawCat) || "Dinner",
         ingredients,
