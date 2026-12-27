@@ -618,6 +618,12 @@
               <button type="submit" id="emailSignInBtn" class="flex-1 min-h-[44px] rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-sm">Sign In</button>
               <button type="button" id="emailSignUpBtn" class="flex-1 min-h-[44px] rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder font-semibold text-sm">Create Account</button>
             </div>
+            <div class="pt-3 border-t border-stone-200 dark:border-darkBorder text-center space-y-2">
+              <p class="text-xs text-stone-500 dark:text-stone-400">Just looking around?</p>
+              <button type="button" id="seeDemoBtn" class="w-full min-h-[44px] rounded-xl bg-sage/15 hover:bg-sage/25 text-sage-dark dark:text-emerald-300 font-semibold text-sm transition-colors">
+                See Demo (Starter Recipes)
+              </button>
+            </div>
           </form>
         </div>
 
@@ -825,6 +831,7 @@
       // Firebase state
       fb: null,
       user: null,
+      demoMode: false,
       cloudConnected: false,
       cloudConfigured: Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.apiKey),
     };
@@ -1269,6 +1276,12 @@
         badge.textContent = 'Cloud Synced';
         desc.textContent = `Connected to Firebase Realtime Database as ${state.user.email}. Changes sync live across all your devices.`;
         accLbl.textContent = state.user.displayName ? state.user.displayName.split(' ')[0] : 'Account';
+      } else if (state.demoMode) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+        txt.textContent = 'Demo Mode';
+        badge.textContent = 'Demo Mode';
+        desc.textContent = 'You are viewing the demo with starter recipes. Sign in to access your private library.';
+        accLbl.textContent = 'Sign In';
       } else {
         dot.className = 'w-1.5 h-1.5 rounded-full bg-terracotta';
         txt.textContent = 'Sign In to Sync';
@@ -1721,15 +1734,18 @@
     // AUTH MODAL
     // =========================================================================
     function openAuthModal() {
+      const mustChoose = state.cloudConfigured && !state.user && !state.demoMode;
       $('authModal').classList.remove('hidden');
       $('authErrorMsg').classList.add('hidden');
       $('authConfigNotice').classList.toggle('hidden', state.cloudConfigured);
       $('authSignedOutView').classList.toggle('hidden', Boolean(state.user));
       $('authSignedInView').classList.toggle('hidden', !state.user);
+      $('closeAuthModalBtn').classList.toggle('hidden', mustChoose);
       if (state.user) $('authUserEmail').textContent = state.user.email || state.user.uid;
     }
 
     function closeAuthModal() {
+      if (state.cloudConfigured && !state.user && !state.demoMode) return;
       $('authModal').classList.add('hidden');
     }
 
@@ -2159,6 +2175,14 @@
           }
         }
       });
+      $('seeDemoBtn').addEventListener('click', () => {
+        state.demoMode = true;
+        state.recipes = JSON.parse(JSON.stringify(STARTER_RECIPES));
+        state.groceries = [];
+        closeAuthModal();
+        renderAll();
+        showToast('Viewing Demo Mode with starter recipes.', 'info');
+      });
 
       $('emailAuthForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -2218,6 +2242,9 @@
     // =========================================================================
     // DYNAMIC FIREBASE CONNECTION (CDN v13.5.1 — NEVER BLOCKS INITIAL RENDER)
     // =========================================================================
+    // =========================================================================
+    // DYNAMIC FIREBASE CONNECTION (CDN v13.5.1 — NEVER BLOCKS INITIAL RENDER)
+    // =========================================================================
     async function connectFirebase() {
       if (!state.cloudConfigured) return;
       try {
@@ -2241,30 +2268,62 @@
           signOut: authMod.signOut,
         };
 
+        let unsubRecipes = null;
+        let unsubGroceries = null;
+
         authMod.onAuthStateChanged(auth, (user) => {
           state.user = user;
-          renderSyncStatus();
-        });
 
-        // Real-time Recipes listener
-        dbMod.onValue(dbMod.ref(db, 'recipes'), (snap) => {
-          const val = snap.val();
-          if (val && typeof val === 'object') {
-            state.recipes = Object.values(val).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            saveLocalCache();
-            renderRecipes();
-            if (state.activeRecipeId) renderRecipeDetail();
+          // Detach any old listeners before switching state
+          if (unsubRecipes) { unsubRecipes(); unsubRecipes = null; }
+          if (unsubGroceries) { unsubGroceries(); unsubGroceries = null; }
+
+          if (user) {
+            state.demoMode = false;
+            closeAuthModal();
+
+            // Real-time Recipes listener (only active while signed in)
+            unsubRecipes = dbMod.onValue(
+              dbMod.ref(db, 'recipes'),
+              (snap) => {
+                const val = snap.val();
+                state.recipes = val && typeof val === 'object'
+                  ? Object.values(val).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+                  : [];
+                saveLocalCache();
+                state.cloudConnected = true;
+                renderAll();
+                if (state.activeRecipeId) renderRecipeDetail();
+              },
+              () => {
+                state.recipes = [];
+                showToast('This account is not authorized to view this library.', 'error');
+                renderAll();
+              }
+            );
+
+            // Real-time Groceries listener (only active while signed in)
+            unsubGroceries = dbMod.onValue(
+              dbMod.ref(db, 'groceries'),
+              (snap) => {
+                const val = snap.val();
+                state.groceries = val && typeof val === 'object' ? Object.values(val) : [];
+                saveLocalCache();
+                renderGroceries();
+              },
+              () => {}
+            );
+          } else {
+            // Signed out: clear private recipes & groceries from memory and localStorage
+            state.recipes = [];
+            state.groceries = [];
+            state.cloudConnected = false;
+            localStorage.removeItem(STORAGE_KEYS.RECIPES);
+            localStorage.removeItem(STORAGE_KEYS.GROCERIES);
+            closeRecipeDetail();
+            renderAll();
+            if (!state.demoMode) openAuthModal();
           }
-          state.cloudConnected = true;
-          renderSyncStatus();
-        });
-
-        // Real-time Groceries listener
-        dbMod.onValue(dbMod.ref(db, 'groceries'), (snap) => {
-          const val = snap.val();
-          state.groceries = val && typeof val === 'object' ? Object.values(val) : [];
-          saveLocalCache();
-          renderGroceries();
         });
       } catch (err) {
         console.warn('Firebase dynamic load failed, staying in Local Mode:', err);
@@ -2277,7 +2336,7 @@
     // BOOTSTRAP: RENDER IMMEDIATELY, THEN CONNECT FIREBASE
     // =========================================================================
     initTheme();
-    loadLocalData();
+    if (!state.cloudConfigured) loadLocalData();
     bindEvents();
     renderAll();
     connectFirebase();
