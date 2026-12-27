@@ -58,46 +58,81 @@ function formatDuration(raw) {
   const iso = String(raw).trim();
   if (!iso) return "";
 
-  // Match full ISO-8601 durations like PT15M, PT1H30M, P0Y0M0DT0H20M0S
-  const match = iso.match(
+  // 1. ISO-8601 durations (PT15M, PT1H30M, P0Y0M0DT0H20M0S)
+  const isoMatch = iso.match(
     /^P(?:\d+Y)?(?:\d+M)?(?:\d+W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i
   );
-  if (!match) return decodeEntities(iso);
+  if (isoMatch) {
+    const d = parseInt(isoMatch[1] || "0", 10);
+    const h = parseInt(isoMatch[2] || "0", 10);
+    const m = parseInt(isoMatch[3] || "0", 10);
+    const parts = [];
+    if (d > 0) parts.push(`${d}d`);
+    if (h > 0) parts.push(`${h} hr`);
+    if (m > 0) parts.push(`${m} min`);
+    return parts.join(" ");
+  }
 
-  const d = parseInt(match[1] || "0", 10);
-  const h = parseInt(match[2] || "0", 10);
-  const m = parseInt(match[3] || "0", 10);
-  const parts = [];
-  if (d > 0) parts.push(`${d}d`);
-  if (h > 0) parts.push(`${h} hr`);
-  if (m > 0) parts.push(`${m} min`);
-  return parts.join(" ");
+  // 2. Clock format (e.g. "0:45" or "1:30")
+  const clockMatch = iso.match(/^(\d{1,2}):(\d{2})$/);
+  if (clockMatch) {
+    const h = parseInt(clockMatch[1], 10);
+    const m = parseInt(clockMatch[2], 10);
+    const parts = [];
+    if (h > 0) parts.push(`${h} hr`);
+    if (m > 0) parts.push(`${m} min`);
+    return parts.join(" ");
+  }
+
+  // 3. Plain text fallback — reject junk without digits (like ":" or "-")
+  const cleaned = decodeEntities(iso);
+  return /\d/.test(cleaned) ? cleaned : "";
 }
 
 function extractTimeFromHtml(html, type) {
-  // 1. Check HTML microdata (itemprop="prepTime" / "cookTime" / "totalTime")
-  const microRegex = new RegExp(
-    `itemprop=["']${type}Time["'][^>]*(?:content|datetime)=["']([^"']+)["']`,
+  // 1. HTML microdata attribute in either order (itemprop before or after content/datetime)
+  const microAttr = new RegExp(
+    `<[^>]+(?:itemprop=["']${type}Time["'][^>]*(?:content|datetime)=["']([^"']+)["']|(?:content|datetime)=["']([^"']+)["'][^>]*itemprop=["']${type}Time["'])`,
     "i"
   );
-  const microMatch = html.match(microRegex);
-  if (microMatch) {
-    const formatted = formatDuration(microMatch[1]);
+  const attrMatch = html.match(microAttr);
+  if (attrMatch) {
+    const formatted = formatDuration(attrMatch[1] || attrMatch[2]);
     if (formatted) return formatted;
   }
 
-  // 2. Fallback: scan visible text for "Prep Time: 15 mins", "Cook Time 1 hr 20 min", etc.
-  const text = html.replace(/<script[\s\S]*?<\/script>/gi, " ")
-                   .replace(/<style[\s\S]*?<\/style>/gi, " ")
-                   .replace(/<[^>]+>/g, " ")
-                   .replace(/\s+/g, " ");
-  const labelRegex = new RegExp(
-    `\\b${type}(?:\\s*time)?\\s*:?\\s*(\\d+\\s*(?:hrs?|hours?|h)\\s*(?:\\d+\\s*(?:mins?|minutes?|m))?|\\d+\\s*(?:mins?|minutes?|m))`,
-    "i"
+  // 2. HTML microdata inner text (e.g. <span itemprop="prepTime">15 mins</span>)
+  const microInner = new RegExp(`itemprop=["']${type}Time["'][^>]*>([^<]{1,40})<`, "i");
+  const innerMatch = html.match(microInner);
+  if (innerMatch) {
+    const formatted = formatDuration(innerMatch[1]);
+    if (formatted) return formatted;
+  }
+
+  // 3. Visible text scan (decode &nbsp; and entities first)
+  const text = decodeEntities(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
   );
-  const textMatch = text.match(labelRegex);
-  return textMatch ? textMatch[1].replace(/\s+/g, " ").trim() : "";
+
+  const labelMap = {
+    prep: ["prep\\s*time", "active\\s*time", "prep"],
+    cook: ["cook\\s*time", "bake\\s*time", "cook"],
+    total: ["total\\s*time", "total"]
+  };
+  const timePattern =
+    "(\\d+(?:\\s*[-–]\\s*\\d+)?\\s*(?:hrs?|hours?|h)\\b\\.?(?:\\s*(?:,|and)?\\s*\\d+(?:\\s*[-–]\\s*\\d+)?\\s*(?:mins?|minutes?|m)\\b\\.?)?|\\d+(?:\\s*[-–]\\s*\\d+)?\\s*(?:mins?|minutes?|m)\\b\\.?)";
+
+  for (const label of labelMap[type] || [`${type}\\s*time`]) {
+    const regex = new RegExp(`\\b${label}\\s*:?\\s*${timePattern}`, "i");
+    const m = text.match(regex);
+    if (m) return m[1].replace(/\s+/g, " ").trim();
+  }
+
+  return "";
 }
+
 
 function extractImage(img) {
   if (!img) return "";
@@ -312,7 +347,7 @@ export default async (req) => {
         description: decodeEntities(recipeNode.description) || descFallback,
         image: extractImage(recipeNode.image) || imageFallback,
         prepTime: formatDuration(recipeNode.prepTime) || extractTimeFromHtml(html, "prep"),
-        cookTime: formatDuration(recipeNode.cookTime) || extractTimeFromHtml(html, "cook"),
+        cookTime: formatDuration(recipeNode.cookTime || recipeNode.performTime) || extractTimeFromHtml(html, "cook"),,
         totalTime: formatDuration(recipeNode.totalTime) || extractTimeFromHtml(html, "total"),
         servings: parseServings(recipeNode.recipeYield),
         category: decodeEntities(rawCat) || "Dinner",
