@@ -44,17 +44,17 @@ Plated-Recipes/
 2. Choose your region and start in **Locked mode**.
 3. Open the **Rules** tab, paste one of the rulesets below, and click **Publish**:
 
-**Option A — Anyone with the link can view, only signed-in users can edit:**
+**Option A (Recommended) — Owner / Household Email Whitelist (only Whitelisted emails can view or edit):**
 ```json
 {
   "rules": {
-    ".read": true,
-    ".write": "auth != null"
+    ".read": "auth != null && (auth.token.email === 'you@example.com' || auth.token.email === 'partner@example.com')",
+    ".write": "auth != null && (auth.token.email === 'you@example.com' || auth.token.email === 'partner@example.com')"
   }
 }
 ```
 
-**Option B — Fully private (must be signed in to view or edit):**
+**Option B — Fully private (anyone signed in can view or edit):**
 ```json
 {
   "rules": {
@@ -117,12 +117,14 @@ Without this step, tapping **Sign in with Google** will show `Firebase: Error (a
 
 ## Step 5: Verify Your Installation
 
-1. **Test the URL Parser:** Visit the following link in your browser (replacing `your-plated-site` with your Netlify subdomain):
+1. **Guest & Demo Flow:** Opening your live URL while signed out immediately displays the Sign In modal to keep your imported recipes private. Visitors can tap **See Demo** to preview Plated using the 4 built-in starter recipes (temporary and read-only to your cloud database), while signing in loads your private library.
+
+2. **Test the URL Parser:** Visit the following link in your browser (replacing `your-plated-site` with your Netlify subdomain):
    ```text
    https://your-plated-site.netlify.app/api/parse-recipe?url=https://www.allrecipes.com/air-fryer-sweet-potato-chips-recipe-7510177
    ```
    You should see a JSON response containing `title`, `prepTime`, `cookTime`, `ingredients`, and `instructions`.
-2. **Test Cloud Sync:** Open your live Plated site, tap **Sign In** in the top-right corner, and sign in with Google or Email. The status pill next to the logo should switch to green (**Cloud Synced**).
+3. **Test Cloud Sync:** Open your live Plated site, tap **Sign In** in the top-right corner, and sign in with Google or Email. The status pill next to the logo should switch to green (**Cloud Synced**).
 
 ---
 
@@ -148,6 +150,7 @@ Plated listens for `?import=<encoded-url>` on load, letting you send any recipe 
 | Issue | Cause & Fix |
 | :--- | :--- |
 | **Deploy failed: Exposed secrets detected** | Add `SECRETS_SCAN_OMIT_PATHS` = `index.html` in Netlify **Environment variables** and trigger a new deploy. |
+| **This account is not authorized to view this library. | You are signed in with an email that isn't listed in your Firebase Realtime Database rules. Add your email address to the whitelist in **Firebase Console** → **Realtime Database** → **Rules** and click **Publish**.
 | **`404 Page Not Found` on `/api/parse-recipe`** | Verify the file path in GitHub is all lowercase (`netlify/functions/parse-recipe.mjs`) and that your latest Netlify deploy shows **Published**. |
 | **`HTTP 403` when importing a recipe URL** | The target site blocks cloud server IPs. Add `SCRAPE_DO_TOKEN` in Netlify **Environment variables** (with **Functions** scope enabled) and redeploy, or use Plated's **Paste Text / HTML** tab. |
 | **`auth/unauthorized-domain` on Google Sign-In** | Add your bare Netlify domain (`your-site.netlify.app`) under **Firebase Console → Authentication → Settings → Authorized domains**. |
