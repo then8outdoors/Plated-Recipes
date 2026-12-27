@@ -155,6 +155,16 @@ async function fetchWithFallback(url) {
     lastStatus = res.status;
     if (res.status !== 403 && res.status !== 429) break;
   }
+
+  // Fallback to Scrape.do when direct AWS IP is blocked (403/429)
+  const scrapeToken = process.env.SCRAPE_DO_TOKEN;
+  if (scrapeToken && (lastStatus === 403 || lastStatus === 429)) {
+    const proxyUrl = `https://api.scrape.do/?token=${encodeURIComponent(scrapeToken)}&url=${encodeURIComponent(url)}`;
+    const proxyRes = await fetch(proxyUrl);
+    if (proxyRes.ok) return { ok: true, html: await proxyRes.text() };
+    lastStatus = proxyRes.status;
+  }
+
   return { ok: false, status: lastStatus };
 }
 
