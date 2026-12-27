@@ -92,7 +92,7 @@ function extractTimeFromHtml(html, type) {
                    .replace(/<[^>]+>/g, " ")
                    .replace(/\s+/g, " ");
   const labelRegex = new RegExp(
-    `\\b${type}\\s*time\\s*:?\\s*(\\d+\\s*(?:hrs?|hours?|h)\\s*(?:\\d+\\s*(?:mins?|minutes?|m))?|\\d+\\s*(?:mins?|minutes?|m))`,
+    `\\b${type}(?:\\s*time)?\\s*:?\\s*(\\d+\\s*(?:hrs?|hours?|h)\\s*(?:\\d+\\s*(?:mins?|minutes?|m))?|\\d+\\s*(?:mins?|minutes?|m))`,
     "i"
   );
   const textMatch = text.match(labelRegex);
@@ -277,9 +277,9 @@ export default async (req) => {
           title: titleFallback,
           description: descFallback,
           image: imageFallback,
-          prepTime: "",
-          cookTime: "",
-          totalTime: "",
+          prepTime: extractTimeFromHtml(html, "prep"),
+          cookTime: extractTimeFromHtml(html, "cook"),
+          totalTime: extractTimeFromHtml(html, "total"),
           servings: 4,
           category: "Dinner",
           ingredients: [],
