@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Plated — Mobile Recipe Book</title>
+
+  <!-- Google Fonts: Fraunces (Editorial Serif) & Inter (Clean UI Sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Fraunces', 'Georgia', 'serif'],
+          },
+          colors: {
+            parchment: '#FAF7F2',
+            espresso: '#1F1B18',
+            terracotta: {
+              DEFAULT: '#C85A32',
+              dark: '#A84724',
+              light: '#F6E5DE',
+            },
+            sage: {
+              DEFAULT: '#3D6B52',
+              dark: '#2D523E',
+              light: '#E3EFE8',
+            },
+            darkBg: '#151311',
+            darkCard: '#201D1A',
+            darkBorder: '#322D28',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pb-safe { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-parchment text-espresso dark:bg-darkBg dark:text-stone-100 font-sans antialiased min-h-screen transition-colors duration-200 selection:bg-terracotta/20">
+
+  <!-- ==================== STICKY TOP BAR ==================== -->
+  <header class="sticky top-0 z-30 bg-parchment/95 dark:bg-darkBg/95 backdrop-blur-md border-b border-stone-200/80 dark:border-darkBorder">
+    <div class="max-w-5xl mx-auto px-4 py-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Plated Brand & Minimal Plate/Cloche SVG Mark -->
+        <button id="brandHomeBtn" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-terracotta text-white flex items-center justify-center shadow-sm group-hover:bg-terracotta-dark transition-colors shrink-0">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="6" r="1.3" fill="currentColor" stroke="none" />
+              <path d="M4 16a8 8 0 0 1 16 0" />
+              <path d="M2.5 16h19" />
+              <path d="M5 19h14" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-serif text-xl font-bold leading-none tracking-tight text-espresso dark:text-stone-50">Plated</h1>
+              <!-- Live Sync Status Pill -->
+              <span id="syncStatusPill" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-200/80 dark:bg-darkCard text-stone-600 dark:text-stone-300 border border-stone-300/60 dark:border-darkBorder">
+                <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                <span id="syncStatusText">Local Mode</span>
+              </span>
+            </div>
+          </div>
+        </button>
+
+        <!-- Desktop Navigation (md+) -->
+        <nav class="hidden md:flex items-center gap-1 bg-white dark:bg-darkCard p-1 rounded-xl border border-stone-200 dark:border-darkBorder">
+          <button data-nav="recipes" class="desktop-nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors">Recipes</button>
+          <button data-nav="groceries" class="desktop-nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5">
+            Groceries
+            <span id="desktopGroceryBadge" class="hidden text-[11px] px-1.5 py-0.5 rounded-full bg-sage text-white font-bold">0</span>
+          </button>
+          <button data-nav="settings" class="desktop-nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors">Settings</button>
+          <button data-nav="add" class="px-3.5 py-2 rounded-lg text-sm font-semibold bg-terracotta hover:bg-terracotta-dark text-white transition-colors flex items-center gap-1 ml-1">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            Add
+          </button>
+        </nav>
+
+        <!-- Right Controls: Theme Toggle + Account / Sign In -->
+        <div class="flex items-center gap-1.5">
+          <button id="themeToggleBtn" title="Toggle Dark Mode" aria-label="Toggle Dark Mode" class="w-10 h-10 rounded-xl flex items-center justify-center bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-stone-600 dark:text-stone-300 hover:border-terracotta/50 transition-colors">
+            <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+            <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+            </svg>
+          </button>
+
+          <button id="accountBtn" class="h-10 px-3 rounded-xl flex items-center gap-1.5 bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-xs sm:text-sm font-semibold text-espresso dark:text-stone-100 hover:border-terracotta/60 transition-colors">
+            <svg class="w-4 h-4 text-terracotta shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+            </svg>
+            <span id="accountBtnLabel">Sign In</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sticky Search Bar + Category Pills (Shown on Recipes View) -->
+      <div id="recipesStickyControls" class="mt-2.5 space-y-2.5">
+        <div class="relative">
+          <svg class="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search recipes, ingredients, or notes..."
+            class="w-full h-11 pl-11 pr-10 rounded-xl bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-sm placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-terracotta/40 focus:border-terracotta transition-all"
+          />
+          <button id="clearSearchBtn" aria-label="Clear search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-stone-400 hover:text-stone-600 dark:hover:text-stone-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Horizontally Scrollable Category Pills -->
+        <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-5xl mx-auto px-4 pt-4 pb-28 md:pb-12">
+
+    <!-- VIEW 1: RECIPES -->
+    <section id="recipesView">
+      <div class="flex items-center justify-between mb-3.5">
+        <h2 id="recipesSectionTitle" class="font-serif text-xl font-bold text-espresso dark:text-stone-50">All Recipes</h2>
+        <span id="recipeCountLabel" class="text-xs font-semibold text-stone-500 dark:text-stone-400 bg-stone-200/70 dark:bg-darkCard px-2.5 py-1 rounded-full">0 recipes</span>
+      </div>
+
+      <div id="recipeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyRecipesState" class="hidden text-center py-14 px-6 bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-terracotta-light dark:bg-terracotta/20 text-terracotta flex items-center justify-center">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        </div>
+        <h3 id="emptyRecipesTitle" class="font-serif text-lg font-bold mb-1">No recipes found</h3>
+        <p id="emptyRecipesDesc" class="text-sm text-stone-500 dark:text-stone-400 mb-5 max-w-xs mx-auto">Import a recipe from any website URL or create one manually.</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button id="emptyImportBtn" class="min-h-[44px] px-4 py-2 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-sm transition-colors">Import from URL</button>
+          <button id="emptyManualBtn" class="min-h-[44px] px-4 py-2 rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder font-semibold text-sm transition-colors">Create Manually</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: GROCERIES -->
+    <section id="groceriesView" class="hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="font-serif text-2xl font-bold text-espresso dark:text-stone-50">Grocery List</h2>
+          <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Tap items to check them off while shopping</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="clearCheckedGroceriesBtn" class="min-h-[40px] px-3.5 rounded-xl text-xs font-semibold bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-stone-700 dark:text-stone-200 hover:border-terracotta hover:text-terracotta transition-colors">
+            Clear Checked
+          </button>
+          <button id="clearAllGroceriesBtn" class="min-h-[40px] px-3.5 rounded-xl text-xs font-semibold bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-red-600 dark:text-red-400 hover:border-red-500 transition-colors">
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <form id="quickAddGroceryForm" class="flex gap-2 mb-5">
+        <input
+          id="quickGroceryInput"
+          type="text"
+          placeholder="Add an item (e.g., 2 avocados, heavy cream)..."
+          class="flex-1 min-h-[44px] px-4 rounded-xl bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-sage/40 focus:border-sage"
+          required
+        />
+        <button type="submit" class="min-h-[44px] px-5 rounded-xl bg-sage hover:bg-sage-dark text-white font-semibold text-sm transition-colors shrink-0">
+          Add
+        </button>
+      </form>
+
+      <div id="groceryListContainer" class="space-y-4"></div>
+
+      <div id="emptyGroceriesState" class="hidden text-center py-14 px-6 bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-sage-light dark:bg-sage/20 text-sage flex items-center justify-center">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+          </svg>
+        </div>
+        <h3 class="font-serif text-lg font-bold mb-1">Your grocery list is empty</h3>
+        <p class="text-sm text-stone-500 dark:text-stone-400 max-w-xs mx-auto">Add items above or open any recipe and tap "Add to Grocery List".</p>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SETTINGS & SYNC -->
+    <section id="settingsView" class="hidden space-y-4 max-w-2xl mx-auto">
+      <div>
+        <h2 class="font-serif text-2xl font-bold text-espresso dark:text-stone-50">Settings &amp; Sync</h2>
+        <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Manage Firebase cloud sync, appearance, and backups</p>
+      </div>
+
+      <!-- Firebase Cloud Sync Card -->
+      <div class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-serif text-base font-bold">Firebase Cloud Sync</h3>
+          <span id="settingsSyncBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-stone-100 dark:bg-darkBg text-stone-600 dark:text-stone-300">Local Mode</span>
+        </div>
+        <p id="settingsSyncDesc" class="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+          Paste your Firebase project credentials into <code>FIREBASE_CONFIG</code> at the top of the script in <code>index.html</code> to enable real-time sync across your phone, tablet, and desktop.
+        </p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button id="settingsAuthBtn" class="min-h-[42px] px-4 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-semibold transition-colors">
+            Sign In / Account
+          </button>
+          <button id="seedCloudBtn" class="min-h-[42px] px-4 rounded-xl bg-sage hover:bg-sage-dark text-white text-xs sm:text-sm font-semibold transition-colors">
+            Seed Starter Recipes to Cloud
+          </button>
+        </div>
+      </div>
+
+      <!-- Appearance Card -->
+      <div class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-5 flex items-center justify-between gap-4">
+        <div>
+          <h3 class="font-serif text-base font-bold">Appearance</h3>
+          <p class="text-xs text-stone-500 dark:text-stone-400">Switch between warm parchment Light Mode and Dark Mode</p>
+        </div>
+        <button id="settingsThemeBtn" class="min-h-[42px] px-4 rounded-xl bg-parchment dark:bg-darkBg border border-stone-300 dark:border-darkBorder text-xs sm:text-sm font-semibold shrink-0">
+          Toggle Theme
+        </button>
+      </div>
+
+      <!-- Backup & Data Card -->
+      <div class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-5 space-y-3">
+        <h3 class="font-serif text-base font-bold">Backup &amp; Starter Data</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="exportJsonBtn" class="min-h-[44px] px-4 rounded-xl bg-sage hover:bg-sage-dark text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            Export Recipes (JSON)
+          </button>
+          <label class="min-h-[44px] px-4 rounded-xl bg-parchment dark:bg-darkBg border border-stone-300 dark:border-darkBorder font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer hover:border-terracotta transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+            Import Recipes (JSON)
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+        <button id="resetDemoBtn" class="w-full min-h-[42px] px-4 rounded-xl text-xs font-semibold text-terracotta hover:bg-terracotta-light/60 dark:hover:bg-terracotta/15 transition-colors">
+          Reset / Restore 4 Starter Recipes
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBILE FIXED BOTTOM NAVIGATION ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-darkCard/95 backdrop-blur-md border-t border-stone-200 dark:border-darkBorder pb-safe">
+    <div class="grid grid-cols-4 max-w-md mx-auto">
+      <button data-nav="recipes" class="mobile-nav-btn flex flex-col items-center justify-center py-2 min-h-[58px] gap-1 text-[11px] font-semibold transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+        </svg>
+        <span>Recipes</span>
+      </button>
+
+      <button data-nav="add" class="mobile-nav-btn flex flex-col items-center justify-center py-2 min-h-[58px] gap-1 text-[11px] font-bold text-terracotta transition-colors">
+        <div class="w-9 h-9 -mt-2 rounded-full bg-terracotta text-white flex items-center justify-center shadow-md ring-4 ring-white dark:ring-darkCard">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        </div>
+        <span>+ Add</span>
+      </button>
+
+      <button data-nav="groceries" class="mobile-nav-btn relative flex flex-col items-center justify-center py-2 min-h-[58px] gap-1 text-[11px] font-semibold transition-colors">
+        <div class="relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
+          </svg>
+          <span id="mobileGroceryBadge" class="hidden absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-sage text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </div>
+        <span>Groceries</span>
+      </button>
+
+      <button data-nav="settings" class="mobile-nav-btn flex flex-col items-center justify-center py-2 min-h-[58px] gap-1 text-[11px] font-semibold transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== FULL-SCREEN RECIPE READER MODAL ==================== -->
+  <div id="recipeDetailModal" class="hidden fixed inset-0 z-40 bg-parchment dark:bg-darkBg overflow-y-auto animate-fade-in">
+    <div class="sticky top-0 z-20 bg-parchment/95 dark:bg-darkBg/95 backdrop-blur-md border-b border-stone-200 dark:border-darkBorder">
+      <div class="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+        <button id="closeDetailBtn" class="min-h-[44px] px-3 -ml-2 rounded-xl flex items-center gap-1 text-sm font-semibold text-espresso dark:text-stone-100 hover:bg-stone-200/60 dark:hover:bg-darkCard transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+          Back
+        </button>
+
+        <div class="flex items-center gap-1.5">
+          <button id="wakeLockBtn" class="min-h-[40px] px-3 rounded-xl text-xs font-semibold border border-stone-200 dark:border-darkBorder bg-white dark:bg-darkCard text-stone-700 dark:text-stone-200 flex items-center gap-1.5 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18"/></svg>
+            <span id="wakeLockLabel">Keep Awake</span>
+          </button>
+
+          <button id="detailFavBtn" aria-label="Toggle Favorite" class="w-10 h-10 rounded-xl flex items-center justify-center bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder transition-colors"></button>
+
+          <button id="detailEditBtn" aria-label="Edit Recipe" class="w-10 h-10 rounded-xl flex items-center justify-center bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-stone-600 dark:text-stone-300 hover:text-terracotta transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/></svg>
+          </button>
+
+          <button id="detailDeleteBtn" aria-label="Delete Recipe" class="w-10 h-10 rounded-xl flex items-center justify-center bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-stone-600 dark:text-stone-300 hover:text-red-600 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="recipeDetailContent" class="max-w-3xl mx-auto px-4 py-5 pb-16"></div>
+  </div>
+
+  <!-- ==================== ADD / IMPORT / EDIT RECIPE SHEET ==================== -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-parchment dark:bg-darkCard w-full sm:max-w-xl max-h-[93vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up border border-stone-200 dark:border-darkBorder">
+      <!-- Header -->
+      <div class="px-5 pt-4 pb-3 border-b border-stone-200 dark:border-darkBorder flex items-center justify-between bg-white dark:bg-darkCard">
+        <div>
+          <h2 id="addModalTitle" class="font-serif text-lg font-bold text-espresso dark:text-stone-50">Add Recipe</h2>
+          <p id="addModalSubtitle" class="text-xs text-stone-500 dark:text-stone-400">Import from URL, create manually, or paste text</p>
+        </div>
+        <button id="closeAddModalBtn" aria-label="Close" class="w-10 h-10 rounded-xl flex items-center justify-center text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- 3 Mode Tabs -->
+      <div id="addTabsBar" class="px-5 pt-3 bg-white dark:bg-darkCard border-b border-stone-200 dark:border-darkBorder flex gap-1">
+        <button data-add-tab="url" class="add-tab-btn flex-1 pb-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors">Import URL</button>
+        <button data-add-tab="manual" class="add-tab-btn flex-1 pb-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors">Create Manually</button>
+        <button data-add-tab="paste" class="add-tab-btn flex-1 pb-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors">Paste Text / HTML</button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="p-5 overflow-y-auto flex-1 space-y-4">
+
+        <!-- TAB 1: IMPORT URL -->
+        <div id="addTabUrl" class="space-y-4">
+          <div class="bg-white dark:bg-darkBg p-4 rounded-2xl border border-stone-200 dark:border-darkBorder space-y-3">
+            <label for="recipeUrlInput" class="block text-sm font-semibold">Recipe Website URL</label>
+            <input
+              id="recipeUrlInput"
+              type="url"
+              placeholder="https://www.allrecipes.com/recipe/..."
+              class="w-full min-h-[44px] px-3.5 rounded-xl bg-parchment dark:bg-darkCard border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40 focus:border-terracotta"
+            />
+            <button id="fetchUrlBtn" class="w-full min-h-[46px] rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-xs">
+              <svg id="fetchUrlSpinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <span id="fetchUrlBtnText">Fetch Recipe</span>
+            </button>
+            <p id="fetchUrlStatus" class="hidden text-xs leading-relaxed rounded-xl p-3"></p>
+          </div>
+          <div class="text-xs text-stone-500 dark:text-stone-400 bg-stone-100/80 dark:bg-darkBg/60 p-3.5 rounded-xl space-y-1">
+            <p class="font-semibold text-stone-700 dark:text-stone-300">How URL fetching works:</p>
+            <p>Calls <code class="px-1 py-0.5 rounded bg-stone-200 dark:bg-stone-800">/api/parse-recipe</code> first (for Netlify Functions), then falls back to public CORS proxies to extract Schema.org JSON-LD &amp; OpenGraph data. If a site blocks proxies, use <strong>Paste Text / HTML</strong>.</p>
+          </div>
+        </div>
+
+        <!-- TAB 2: CREATE MANUALLY / EDITABLE REVIEW FORM -->
+        <form id="recipeForm" class="hidden space-y-4">
+          <input type="hidden" id="formRecipeId" />
+          <div id="reviewBanner" class="hidden text-xs font-medium bg-sage-light dark:bg-sage/20 text-sage-dark dark:text-emerald-200 px-3.5 py-2.5 rounded-xl border border-sage/20">
+            Recipe extracted! Review or adjust any fields below before saving.
+          </div>
+
+          <!-- Title -->
+          <div>
+            <label for="formTitle" class="block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400 mb-1">Recipe Title *</label>
+            <input id="formTitle" type="text" required placeholder="e.g., Crispy Garlic Parmesan Chicken" class="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+
+          <!-- Category & Servings -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="formCategory" class="block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400 mb-1">Category</label>
+              <select id="formCategory" class="w-full min-h-[44px] px-3 rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40">
+                <option value="Dinner">Dinner</option>
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Dessert">Dessert</option>
+                <option value="Snacks">Snacks</option>
+                <option value="Drinks">Drinks</option>
+                <option value="Sides">Sides</option>
+              </select>
+            </div>
+            <div>
+              <label for="formServings" class="block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400 mb-1">Servings</label>
+              <input id="formServings" type="number" min="1" max="100" value="4" class="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+          </div>
+
+          <!-- Prep & Cook Time (minutes) -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="formPrepMin" class="block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400 mb-1">Prep Time (min)</label>
+              <input id="formPrepMin" type="number" min="0" placeholder="15" class="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+            <div>
+              <label for="formCookMin" class="block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400 mb-1">Cook Time (min)</label>
+              <input id="formCookMin" type="number" min="0" placeholder="25" class="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            </div>
+          </div>
+
+          <!-- Cover Photo: URL OR Upload + Canvas Compression -->
+          <div class="bg-white dark:bg-darkBg p-3.5 rounded-2xl border border-stone-200 dark:border-darkBorder space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label for="formImageUrl" class="text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">Cover Photo</label>
+              <label class="px-3 py-1.5 rounded-lg bg-terracotta-light dark:bg-terracotta/25 text-terracotta text-xs font-bold cursor-pointer hover:bg-terracotta hover:text-white transition-colors">
+                Upload Photo
+                <input id="formImageFile" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+            <input id="formImageUrl" type="url" placeholder="Paste image URL or tap Upload Photo..." class="w-full min-h-[42px] px-3 rounded-xl bg-parchment dark:bg-darkCard border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            <div id="photoPreviewWrap" class="hidden relative rounded-xl overflow-hidden h-36 bg-stone-100 dark:bg-stone-800">
+              <img id="photoPreviewImg" src="" alt="Cover preview" class="w-full h-full object-cover" />
+              <button type="button" id="removePhotoBtn" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-stone-900/75 text-white text-xs font-semibold">Remove</button>
+            </div>
+          </div>
+
+          <!-- Source URL & Short Description -->
+          <div>
+            <label for="formSourceUrl" class="block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400 mb-1">Source Website URL (optional)</label>
+            <input id="formSourceUrl" type="url" placeholder="https://..." class="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+          </div>
+
+          <div>
+            <label for="formDescription" class="block text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400 mb-1">Short Description / Notes</label>
+            <textarea id="formDescription" rows="2" placeholder="A brief note or kitchen tip about this dish..." class="w-full p-3 rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
+          </div>
+
+          <!-- Ingredients Builder (Interactive Rows + Bulk Paste Toggle) -->
+          <div class="bg-white dark:bg-darkBg p-3.5 rounded-2xl border border-stone-200 dark:border-darkBorder space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">Ingredients *</span>
+              <button type="button" id="toggleBulkIngBtn" class="text-xs font-bold text-sage hover:underline">Bulk Paste</button>
+            </div>
+            <div id="ingRowsContainer" class="space-y-2"></div>
+            <button type="button" id="addIngRowBtn" class="w-full min-h-[40px] rounded-xl border border-dashed border-stone-300 dark:border-stone-600 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:border-terracotta hover:text-terracotta transition-colors">
+              + Add Ingredient
+            </button>
+            <textarea id="ingBulkTextarea" rows="6" placeholder="Paste ingredients, one per line:&#10;2 tbsp olive oil&#10;1 1/2 cups diced onion" class="hidden w-full p-3 rounded-xl bg-parchment dark:bg-darkCard border border-stone-300 dark:border-darkBorder text-sm font-mono focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
+          </div>
+
+          <!-- Instructions Builder (Interactive Numbered Steps + Bulk Paste Toggle) -->
+          <div class="bg-white dark:bg-darkBg p-3.5 rounded-2xl border border-stone-200 dark:border-darkBorder space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">Instructions *</span>
+              <button type="button" id="toggleBulkStepBtn" class="text-xs font-bold text-sage hover:underline">Bulk Paste</button>
+            </div>
+            <div id="stepRowsContainer" class="space-y-2"></div>
+            <button type="button" id="addStepRowBtn" class="w-full min-h-[40px] rounded-xl border border-dashed border-stone-300 dark:border-stone-600 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:border-terracotta hover:text-terracotta transition-colors">
+              + Add Step
+            </button>
+            <textarea id="stepBulkTextarea" rows="6" placeholder="Paste steps, one per line:&#10;Preheat oven to 400°F.&#10;Sear chicken until golden." class="hidden w-full p-3 rounded-xl bg-parchment dark:bg-darkCard border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40"></textarea>
+          </div>
+
+          <!-- Save / Cancel -->
+          <div class="pt-2 flex gap-2.5 sticky bottom-0 bg-parchment dark:bg-darkCard pb-1">
+            <button type="button" id="cancelFormBtn" class="flex-1 min-h-[46px] rounded-xl border border-stone-300 dark:border-darkBorder bg-white dark:bg-darkBg text-stone-700 dark:text-stone-200 font-semibold text-sm">
+              Cancel
+            </button>
+            <button type="submit" class="flex-[2] min-h-[46px] rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-sm shadow-sm transition-colors">
+              Save Recipe
+            </button>
+          </div>
+        </form>
+
+        <!-- TAB 3: PASTE TEXT / HTML -->
+        <div id="addTabPaste" class="hidden space-y-3">
+          <div class="bg-white dark:bg-darkBg p-4 rounded-2xl border border-stone-200 dark:border-darkBorder space-y-3">
+            <label for="pasteContentInput" class="block text-sm font-semibold">Paste Recipe Text or Page HTML</label>
+            <textarea
+              id="pasteContentInput"
+              rows="7"
+              placeholder="Paste copied recipe text (Title, Ingredients, Instructions) OR raw HTML from a recipe webpage..."
+              class="w-full p-3.5 rounded-xl bg-parchment dark:bg-darkCard border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40"
+            ></textarea>
+            <button id="parsePasteBtn" class="w-full min-h-[46px] rounded-xl bg-sage hover:bg-sage-dark text-white font-semibold text-sm transition-colors">
+              Extract &amp; Review in Form
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SIGN IN / ACCOUNT MODAL ==================== -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-parchment dark:bg-darkCard w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-slide-up border border-stone-200 dark:border-darkBorder">
+      <div class="px-5 py-4 border-b border-stone-200 dark:border-darkBorder flex items-center justify-between bg-white dark:bg-darkCard">
+        <h2 class="font-serif text-lg font-bold">Plated Account &amp; Cloud Sync</h2>
+        <button id="closeAuthModalBtn" aria-label="Close" class="w-10 h-10 rounded-xl flex items-center justify-center text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="authModalBody" class="p-5 space-y-4">
+        <!-- Signed-out view -->
+        <div id="authSignedOutView" class="space-y-4">
+          <p id="authConfigNotice" class="hidden text-xs bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 rounded-xl p-3">
+            Firebase is not configured yet. Paste your Firebase credentials into <code>FIREBASE_CONFIG</code> in <code>index.html</code> to enable cloud sign-in and cross-device sync.
+          </p>
+
+          <button id="googleSignInBtn" type="button" class="w-full min-h-[46px] px-4 rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder font-semibold text-sm flex items-center justify-center gap-2.5 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+            Sign in with Google
+          </button>
+
+          <div class="flex items-center gap-3 text-[11px] font-bold uppercase text-stone-400">
+            <span class="flex-1 h-px bg-stone-200 dark:bg-darkBorder"></span>
+            or email
+            <span class="flex-1 h-px bg-stone-200 dark:bg-darkBorder"></span>
+          </div>
+
+          <form id="emailAuthForm" class="space-y-3">
+            <input id="authEmailInput" type="email" required placeholder="Email address" class="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            <input id="authPasswordInput" type="password" required minlength="6" placeholder="Password (min 6 chars)" class="w-full min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" />
+            <p id="authErrorMsg" class="hidden text-xs text-red-600 dark:text-red-400 font-medium"></p>
+            <div class="flex gap-2">
+              <button type="submit" id="emailSignInBtn" class="flex-1 min-h-[44px] rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-sm">Sign In</button>
+              <button type="button" id="emailSignUpBtn" class="flex-1 min-h-[44px] rounded-xl bg-white dark:bg-darkBg border border-stone-300 dark:border-darkBorder font-semibold text-sm">Create Account</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Signed-in view -->
+        <div id="authSignedInView" class="hidden space-y-4">
+          <div class="bg-white dark:bg-darkBg p-4 rounded-2xl border border-stone-200 dark:border-darkBorder">
+            <p class="text-xs font-semibold uppercase tracking-wide text-sage">Signed In &amp; Syncing</p>
+            <p id="authUserEmail" class="text-sm font-bold mt-1 break-all"></p>
+          </div>
+          <button id="signOutBtn" class="w-full min-h-[44px] rounded-xl border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 font-semibold text-sm hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRM MODAL (NO alert/confirm) ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-darkCard w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-stone-200 dark:border-darkBorder animate-fade-in">
+      <h3 id="confirmTitle" class="font-serif text-lg font-bold text-espresso dark:text-stone-50 mb-1.5">Are you sure?</h3>
+      <p id="confirmMessage" class="text-sm text-stone-600 dark:text-stone-300 mb-5"></p>
+      <div class="flex gap-2.5">
+        <button id="confirmCancelBtn" class="flex-1 min-h-[44px] rounded-xl border border-stone-300 dark:border-darkBorder font-semibold text-sm">Cancel</button>
+        <button id="confirmOkBtn" class="flex-1 min-h-[44px] rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] pointer-events-none w-[90%] max-w-sm flex flex-col items-center gap-2"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script type="module">
+    // =========================================================================
+    // FIREBASE CONFIGURATION (Paste your Firebase Web App credentials below)
+    // Leave blank to run immediately in Local Mode with localStorage fallback.
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      databaseURL: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    const STORAGE_KEYS = {
+      RECIPES: 'plated_recipes_v1',
+      GROCERIES: 'plated_groceries_v1',
+      THEME: 'plated_theme_v1',
+    };
+
+    const FILTER_PILLS = ['All', 'Favorites', 'Dinner', 'Breakfast', 'Lunch', 'Dessert', 'Snacks', 'Drinks'];
+
+    const STARTER_RECIPES = [
+      {
+        id: 'starter-garlic-parm-chicken',
+        title: 'Crispy Garlic Parmesan Chicken',
+        category: 'Dinner',
+        prepMin: 10,
+        cookMin: 20,
+        servings: 4,
+        favorite: true,
+        image: 'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=900&q=80',
+        sourceUrl: '',
+        description: 'Golden pan-seared chicken cutlets finished in a savory roasted garlic, herb, and aged Parmesan pan sauce.',
+        ingredients: [
+          '4 boneless skinless chicken breasts, pounded to 1/2-inch thick',
+          '1/2 cup freshly grated Parmesan cheese',
+          '1/3 cup all-purpose flour',
+          '1 tsp garlic powder',
+          '1 tsp kosher salt',
+          '1/2 tsp cracked black pepper',
+          '2 tbsp olive oil',
+          '3 tbsp unsalted butter',
+          '4 cloves garlic, minced',
+          '3/4 cup chicken broth',
+          '2 tbsp fresh chopped parsley'
+        ],
+        instructions: [
+          'Whisk together flour, Parmesan, garlic powder, salt, and pepper in a shallow dish. Dredge each chicken cutlet, shaking off excess.',
+          'Heat olive oil and 1 tablespoon butter in a large skillet over medium-high heat. Sear chicken 4-5 minutes per side until deeply golden and cooked through (165°F). Transfer to a warm plate.',
+          'Reduce heat to medium and melt remaining 2 tablespoons butter. Add minced garlic and sauté 45 seconds until fragrant.',
+          'Pour in chicken broth, scraping up the browned bits from the bottom of the pan, and simmer 3 minutes until glossy.',
+          'Return chicken to the skillet to coat in the garlic Parmesan sauce, top with fresh parsley, and serve immediately.'
+        ],
+        createdAt: Date.now() - 400000
+      },
+      {
+        id: 'starter-honey-cornbread',
+        title: 'Cast-Iron Honey Butter Cornbread',
+        category: 'Sides',
+        prepMin: 10,
+        cookMin: 22,
+        servings: 8,
+        favorite: false,
+        image: 'https://images.unsplash.com/photo-1586444248902-2f64eddc13df?auto=format&fit=crop&w=900&q=80',
+        sourceUrl: '',
+        description: 'Tender, golden skillet cornbread with crisp buttery edges and a warm honey drizzle.',
+        ingredients: [
+          '1 cup fine yellow cornmeal',
+          '1 cup all-purpose flour',
+          '1 tbsp baking powder',
+          '1/2 tsp kosher salt',
+          '1 cup buttermilk',
+          '1/3 cup honey, plus extra for serving',
+          '2 large eggs',
+          '6 tbsp unsalted butter, divided'
+        ],
+        instructions: [
+          'Place a 10-inch cast-iron skillet in the oven and preheat to 400°F (205°C).',
+          'Whisk cornmeal, flour, baking powder, and salt in a large bowl. In a separate pitcher, whisk buttermilk, honey, and eggs.',
+          'Melt 4 tablespoons butter and whisk into the wet mixture, then fold wet ingredients into dry ingredients just until combined.',
+          'Carefully remove the hot skillet from the oven and swirl in the remaining 2 tablespoons butter until sizzling.',
+          'Pour batter into the hot skillet and bake 20-22 minutes until golden brown and a toothpick comes out clean. Brush with honey butter and slice warm.'
+        ],
+        createdAt: Date.now() - 300000
+      },
+      {
+        id: 'starter-tuscan-bean-soup',
+        title: 'One-Pot Tuscan White Bean Soup',
+        category: 'Lunch',
+        prepMin: 10,
+        cookMin: 25,
+        servings: 6,
+        favorite: true,
+        image: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=900&q=80',
+        sourceUrl: '',
+        description: 'Cozy, brothy cannellini bean soup with rosemary, garlic, diced tomatoes, and wilted Tuscan kale.',
+        ingredients: [
+          '2 tbsp extra-virgin olive oil',
+          '1 medium yellow onion, diced',
+          '2 carrots, peeled and diced',
+          '4 cloves garlic, minced',
+          '1 tbsp fresh rosemary, finely chopped',
+          '2 cans (15 oz each) cannellini beans, drained and rinsed',
+          '1 can (14.5 oz) fire-roasted diced tomatoes',
+          '4 cups vegetable or chicken broth',
+          '3 cups chopped Tuscan kale, stems removed',
+          '1/2 cup grated Parmesan cheese, for serving'
+        ],
+        instructions: [
+          'Heat olive oil in a Dutch oven over medium heat. Sauté onion and carrots for 6 minutes until softened.',
+          'Stir in garlic and rosemary and cook 1 minute until aromatic.',
+          'Add cannellini beans, fire-roasted tomatoes, and broth. Bring to a boil, then reduce heat and simmer 15 minutes.',
+          'Lightly mash a scoop of beans against the side of the pot with a wooden spoon to naturally thicken the broth.',
+          'Stir in chopped kale and simmer 3 minutes until bright green and tender. Season to taste and serve with Parmesan.'
+        ],
+        createdAt: Date.now() - 200000
+      },
+      {
+        id: 'starter-brown-butter-cookies',
+        title: 'Classic Brown Butter Chocolate Chip Cookies',
+        category: 'Dessert',
+        prepMin: 15,
+        cookMin: 12,
+        servings: 12,
+        favorite: false,
+        image: 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=900&q=80',
+        sourceUrl: '',
+        description: 'Nutty browned butter, chewy caramel centers, crisp edges, and pools of dark chocolate topped with flaky sea salt.',
+        ingredients: [
+          '1/2 cup unsalted butter',
+          '3/4 cup packed dark brown sugar',
+          '1/4 cup granulated sugar',
+          '1 large egg, room temperature',
+          '1 1/2 tsp pure vanilla extract',
+          '1 1/4 cups all-purpose flour',
+          '1/2 tsp baking soda',
+          '1/2 tsp kosher salt',
+          '1 cup dark chocolate chunks',
+          '1/4 tsp flaky sea salt for topping'
+        ],
+        instructions: [
+          'Melt butter in a light-colored saucepan over medium heat, swirling continuously until it foams and turns amber with a nutty aroma (4-5 minutes). Pour into a mixing bowl to cool 5 minutes.',
+          'Whisk brown sugar and granulated sugar into the warm brown butter until glossy. Beat in egg and vanilla.',
+          'Fold in flour, baking soda, and kosher salt just until no dry streaks remain, then fold in dark chocolate chunks.',
+          'Preheat oven to 350°F (175°C) and line a baking sheet with parchment paper. Scoop 12 generous dough balls 2 inches apart.',
+          'Bake 10-12 minutes until edges are golden and centers look slightly soft. Sprinkle with flaky sea salt and cool 5 minutes on the pan.'
+        ],
+        createdAt: Date.now() - 100000
+      }
+    ];
+
+    // =========================================================================
+    // APP STATE
+    // =========================================================================
+    const state = {
+      recipes: [],
+      groceries: [],
+      activeView: 'recipes', // 'recipes' | 'groceries' | 'settings'
+      selectedFilter: 'All',
+      searchQuery: '',
+      activeRecipeId: null,
+      scaleFactor: 1,
+      checkedIngredients: new Set(),
+      completedSteps: new Set(),
+      activeStepIndex: 0,
+      wakeLockSentinel: null,
+      // Manual form builder state
+      ingBulkMode: false,
+      stepBulkMode: false,
+      // Firebase state
+      fb: null,
+      user: null,
+      cloudConnected: false,
+      cloudConfigured: Boolean(FIREBASE_CONFIG.databaseURL && FIREBASE_CONFIG.apiKey),
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // LOCAL STORAGE & THEME
+    // =========================================================================
+    function loadLocalData() {
+      try {
+        const savedR = localStorage.getItem(STORAGE_KEYS.RECIPES);
+        state.recipes = savedR ? JSON.parse(savedR) : JSON.parse(JSON.stringify(STARTER_RECIPES));
+        if (!savedR) localStorage.setItem(STORAGE_KEYS.RECIPES, JSON.stringify(state.recipes));
+
+        const savedG = localStorage.getItem(STORAGE_KEYS.GROCERIES);
+        state.groceries = savedG ? JSON.parse(savedG) : [];
+      } catch (e) {
+        state.recipes = JSON.parse(JSON.stringify(STARTER_RECIPES));
+        state.groceries = [];
+      }
+    }
+
+    function saveLocalCache() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.RECIPES, JSON.stringify(state.recipes));
+        localStorage.setItem(STORAGE_KEYS.GROCERIES, JSON.stringify(state.groceries));
+      } catch (_) {}
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(saved ? saved === 'dark' : prefersDark);
+    }
+
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      $('sunIcon').classList.toggle('hidden', !isDark);
+      $('moonIcon').classList.toggle('hidden', isDark);
+      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+    }
+
+    // =========================================================================
+    // PERSISTENCE LAYER (FIREBASE REALTIME DB + LOCAL CACHE)
+    // =========================================================================
+    async function persistRecipe(recipe) {
+      saveLocalCache();
+      if (state.fb && state.cloudConfigured) {
+        try {
+          await state.fb.set(state.fb.ref(state.fb.db, `recipes/${recipe.id}`), recipe);
+        } catch (err) {
+          console.error('Firebase recipe write error:', err);
+          showToast('Saved locally. Sign in to sync to cloud.', 'info');
+        }
+      }
+    }
+
+    async function removeRecipeFromCloud(id) {
+      saveLocalCache();
+      if (state.fb && state.cloudConfigured) {
+        try {
+          await state.fb.set(state.fb.ref(state.fb.db, `recipes/${id}`), null);
+        } catch (err) {
+          console.error('Firebase recipe delete error:', err);
+          showToast('Deleted locally. Sign in to sync deletion.', 'info');
+        }
+      }
+    }
+
+    async function persistGroceries() {
+      saveLocalCache();
+      if (state.fb && state.cloudConfigured) {
+        try {
+          const obj = {};
+          state.groceries.forEach((g) => { obj[g.id] = g; });
+          await state.fb.set(state.fb.ref(state.fb.db, 'groceries'), obj);
+        } catch (err) {
+          console.error('Firebase groceries write error:', err);
+        }
+      }
+    }
+
+    // =========================================================================
+    // UTILITIES (ESCAPE, TOAST, CONFIRM, IMAGE COMPRESSION)
+    // =========================================================================
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function decodeHtml(str) {
+      if (!str) return '';
+      const t = document.createElement('textarea');
+      t.innerHTML = str;
+      return t.value.trim();
+    }
+
+    function showToast(msg, type = 'info') {
+      const el = document.createElement('div');
+      const cls = {
+        info: 'bg-espresso dark:bg-stone-100 text-white dark:text-espresso',
+        success: 'bg-sage text-white',
+        error: 'bg-red-600 text-white',
+      };
+      el.className = `${cls[type] || cls.info} px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold text-center animate-fade-in pointer-events-auto`;
+      el.textContent = msg;
+      $('toastContainer').appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2600);
+    }
+
+    let confirmCb = null;
+    function openConfirm(title, msg, okText, cb) {
+      $('confirmTitle').textContent = title;
+      $('confirmMessage').textContent = msg;
+      $('confirmOkBtn').textContent = okText || 'Confirm';
+      confirmCb = cb;
+      $('confirmModal').classList.remove('hidden');
+    }
+    function closeConfirm() {
+      $('confirmModal').classList.add('hidden');
+      confirmCb = null;
+    }
+
+    // Client-side Canvas photo compression (max 640px wide, ~40-60KB WebP/JPEG)
+    function compressRecipePhoto(file, maxWidth = 640) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(maxWidth / img.width, 1);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            let dataUrl = canvas.toDataURL('image/webp', 0.78);
+            if (!dataUrl.startsWith('data:image/webp')) {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+            }
+            resolve(dataUrl);
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function formatMinutes(min) {
+      const n = parseInt(min, 10);
+      if (!n || n <= 0) return '';
+      if (n < 60) return `${n} min`;
+      const h = Math.floor(n / 60);
+      const m = n % 60;
+      return m ? `${h} hr ${m} min` : `${h} hr`;
+    }
+
+    // =========================================================================
+    // SERVING SCALER & FRACTION MATH
+    // =========================================================================
+    const UNI_FRAC = { '¼':'1/4','½':'1/2','¾':'3/4','⅓':'1/3','⅔':'2/3','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8' };
+
+    function parseQty(token) {
+      let s = token.trim();
+      for (const [u, a] of Object.entries(UNI_FRAC)) {
+        if (s.includes(u)) s = s.replace(u, ' ' + a).trim();
+      }
+      const mixed = s.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+      if (mixed) return parseInt(mixed[1], 10) + parseInt(mixed[2], 10) / parseInt(mixed[3], 10);
+      const frac = s.match(/^(\d+)\/(\d+)$/);
+      if (frac) return parseInt(frac[1], 10) / parseInt(frac[2], 10);
+      const num = parseFloat(s);
+      return isNaN(num) ? null : num;
+    }
+
+    function formatScaled(val) {
+      if (val <= 0) return '0';
+      const whole = Math.floor(val);
+      const rem = val - whole;
+      const fracs = [
+        { v: 0, l: '' }, { v: 0.25, l: '1/4' }, { v: 0.333, l: '1/3' },
+        { v: 0.5, l: '1/2' }, { v: 0.667, l: '2/3' }, { v: 0.75, l: '3/4' }, { v: 1, l: '1' }
+      ];
+      let best = fracs[0], diff = Math.abs(rem - best.v);
+      for (const f of fracs) {
+        const d = Math.abs(rem - f.v);
+        if (d < diff) { diff = d; best = f; }
+      }
+      if (diff <= 0.05) {
+        if (best.l === '1') return String(whole + 1);
+        if (!best.l) return String(whole);
+        return whole > 0 ? `${whole} ${best.l}` : best.l;
+      }
+      return String(Math.round(val * 10) / 10);
+    }
+
+    function scaleIngredient(line, factor) {
+      if (Math.abs(factor - 1) < 0.001) return line;
+      const rx = /^(\s*)(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?(?:\s*[¼½¾⅓⅔⅛⅜⅝⅞])?|[¼½¾⅓⅔⅛⅜⅝⅞])(\s*(?:-|to)\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞]))?/i;
+      return line.replace(rx, (m, lead, n1, rangePart, n2) => {
+        const v1 = parseQty(n1);
+        if (v1 === null) return m;
+        const s1 = formatScaled(v1 * factor);
+        if (n2) {
+          const v2 = parseQty(n2);
+          if (v2 !== null) return `${lead}${s1}${rangePart.includes('to') ? ' to ' : '-'}${formatScaled(v2 * factor)}`;
+        }
+        return `${lead}${s1}`;
+      });
+    }
+
+    // =========================================================================
+    // SCHEMA.ORG JSON-LD, OPENGRAPH & TEXT RECIPE PARSER
+    // =========================================================================
+    function isoToMinutes(iso) {
+      if (!iso) return '';
+      if (typeof iso === 'number') return iso;
+      const s = String(iso).trim().toUpperCase();
+      if (!s.startsWith('P')) {
+        const m = s.match(/\d+/);
+        return m ? parseInt(m[0], 10) : '';
+      }
+      const match = s.match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/);
+      if (!match) return '';
+      const total = (parseInt(match[1] || '0', 10) * 1440) + (parseInt(match[2] || '0', 10) * 60) + parseInt(match[3] || '0', 10);
+      return total > 0 ? total : '';
+    }
+
+    function extractImg(f) {
+      if (!f) return '';
+      if (typeof f === 'string') return f;
+      if (Array.isArray(f)) {
+        for (const item of f) { const u = extractImg(item); if (u) return u; }
+        return '';
+      }
+      return f.url || f.contentUrl || '';
+    }
+
+    function extractSteps(field) {
+      const out = [];
+      const walk = (node) => {
+        if (!node) return;
+        if (typeof node === 'string') {
+          node.split(/\r?\n+/).forEach((l) => {
+            const c = decodeHtml(l.replace(/<[^>]+>/g, '')).trim();
+            if (c) out.push(c);
+          });
+        } else if (Array.isArray(node)) {
+          node.forEach(walk);
+        } else if (typeof node === 'object') {
+          if (node.itemListElement) walk(node.itemListElement);
+          else if (node.text) {
+            const c = decodeHtml(String(node.text).replace(/<[^>]+>/g, '')).trim();
+            if (c) out.push(c);
+          } else if (node.name) {
+            const c = decodeHtml(String(node.name).replace(/<[^>]+>/g, '')).trim();
+            if (c) out.push(c);
+          }
+        }
+      };
+      walk(field);
+      return out;
+    }
+
+    function mapCategory(raw) {
+      const s = (Array.isArray(raw) ? raw.join(' ') : String(raw || '')).toLowerCase();
+      if (s.includes('breakfast') || s.includes('brunch')) return 'Breakfast';
+      if (s.includes('lunch') || s.includes('salad') || s.includes('soup')) return 'Lunch';
+      if (s.includes('dessert') || s.includes('cookie') || s.includes('cake') || s.includes('sweet')) return 'Dessert';
+      if (s.includes('snack') || s.includes('appetizer')) return 'Snacks';
+      if (s.includes('drink') || s.includes('beverage') || s.includes('cocktail') || s.includes('smoothie')) return 'Drinks';
+      if (s.includes('side')) return 'Sides';
+      return 'Dinner';
+    }
+
+    function findRecipeNode(data) {
+      if (!data) return null;
+      if (Array.isArray(data)) {
+        for (const item of data) { const found = findRecipeNode(item); if (found) return found; }
+        return null;
+      }
+      if (typeof data === 'object') {
+        const t = data['@type'];
+        const isRec = typeof t === 'string' ? t.toLowerCase() === 'recipe' : Array.isArray(t) && t.some((x) => String(x).toLowerCase() === 'recipe');
+        if (isRec) return data;
+        if (Array.isArray(data['@graph'])) return findRecipeNode(data['@graph']);
+      }
+      return null;
+    }
+
+    function parseRecipeHtml(html, sourceUrl = '') {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const scripts = doc.querySelectorAll('script[type="application/ld+json"]');
+      let rec = null;
+      for (const sc of scripts) {
+        try {
+          const parsed = JSON.parse(sc.textContent.trim());
+          rec = findRecipeNode(parsed);
+          if (rec) break;
+        } catch (_) {}
+      }
+
+      if (rec) {
+        const yieldRaw = Array.isArray(rec.recipeYield) ? rec.recipeYield[0] : rec.recipeYield;
+        const servMatch = String(yieldRaw || '').match(/\d+/);
+        return {
+          title: decodeHtml(rec.name || ''),
+          description: decodeHtml(rec.description || ''),
+          image: extractImg(rec.image),
+          prepMin: isoToMinutes(rec.prepTime),
+          cookMin: isoToMinutes(rec.cookTime) || isoToMinutes(rec.totalTime),
+          servings: servMatch ? Math.max(1, parseInt(servMatch[0], 10)) : 4,
+          category: mapCategory(rec.recipeCategory),
+          ingredients: Array.isArray(rec.recipeIngredient) ? rec.recipeIngredient.map((i) => decodeHtml(String(i))).filter(Boolean) : [],
+          instructions: extractSteps(rec.recipeInstructions),
+          sourceUrl,
+          method: 'Schema.org JSON-LD'
+        };
+      }
+
+      // OpenGraph + HTML fallback
+      const meta = (p) => decodeHtml(doc.querySelector(`meta[property="${p}"], meta[name="${p}"]`)?.getAttribute('content') || '');
+      const title = meta('og:title') || decodeHtml(doc.querySelector('h1')?.textContent || doc.title || '');
+      const image = meta('og:image');
+      const description = meta('og:description') || meta('description');
+      const ingredients = Array.from(doc.querySelectorAll('[class*="ingredient"] li, [itemprop="recipeIngredient"]'))
+        .map((el) => decodeHtml(el.textContent).replace(/\s+/g, ' ').trim())
+        .filter((t) => t.length > 2 && t.length < 220);
+      const instructions = Array.from(doc.querySelectorAll('[class*="instruction"] li, [class*="direction"] li, [itemprop="recipeInstructions"] li'))
+        .map((el) => decodeHtml(el.textContent).replace(/\s+/g, ' ').trim())
+        .filter((t) => t.length > 8);
+
+      if (!title && !ingredients.length && !instructions.length) return null;
+      return { title, description, image, prepMin: '', cookMin: '', servings: 4, category: 'Dinner', ingredients, instructions, sourceUrl, method: 'OpenGraph / HTML' };
+    }
+
+    function parsePlainText(text) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (!lines.length) return null;
+      const title = lines[0].replace(/^#+\s*/, '');
+      const ingredients = [], instructions = [];
+      let mode = 'auto';
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i];
+        if (/^(ingredients|what you need)/i.test(line) && line.length < 36) { mode = 'ing'; continue; }
+        if (/^(instructions|directions|method|steps|preparation)/i.test(line) && line.length < 36) { mode = 'step'; continue; }
+        if (mode === 'ing') ingredients.push(line.replace(/^[-•*]\s*/, ''));
+        else if (mode === 'step') instructions.push(line.replace(/^\d+[.)]\s*/, ''));
+        else if (/^([-•*]|\d|[¼½¾⅓⅔])/.test(line) && line.length < 90 && !/^\d+[.)]\s+[A-Z]/.test(line)) ingredients.push(line.replace(/^[-•*]\s*/, ''));
+        else instructions.push(line.replace(/^\d+[.)]\s*/, ''));
+      }
+      return { title, description: '', image: '', prepMin: '', cookMin: '', servings: 4, category: 'Dinner', ingredients, instructions, sourceUrl: '', method: 'Text Parser' };
+    }
+
+    async function fetchAndParseUrl(url) {
+      const enc = encodeURIComponent(url);
+      const endpoints = [
+        { name: 'Netlify Function', url: `/api/parse-recipe?url=${enc}`, isApi: true },
+        { name: 'AllOrigins Proxy', url: `https://api.allorigins.win/raw?url=${enc}`, isApi: false },
+        { name: 'CorsProxy.io', url: `https://corsproxy.io/?url=${enc}`, isApi: false },
+      ];
+      let lastErr = 'Unable to fetch webpage.';
+      for (const ep of endpoints) {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 10000);
+          const res = await fetch(ep.url, { signal: ctrl.signal });
+          clearTimeout(t);
+          if (!res.ok) { lastErr = `${ep.name} returned HTTP ${res.status}`; continue; }
+          const ct = res.headers.get('content-type') || '';
+          if (ep.isApi && ct.includes('application/json')) {
+            const json = await res.json();
+            if (json && json.title) return { ...json, sourceUrl: url, method: 'Netlify Function' };
+          }
+          const html = await res.text();
+          if (html && html.length > 200) {
+            const parsed = parseRecipeHtml(html, url);
+            if (parsed) return parsed;
+            lastErr = 'Page fetched, but no structured recipe data was found.';
+          }
+        } catch (err) {
+          lastErr = err.name === 'AbortError' ? `${ep.name} timed out.` : err.message;
+        }
+      }
+      throw new Error(lastErr);
+    }
+
+    // =========================================================================
+    // RENDERING: SYNC STATUS, NAV, CATEGORY PILLS, RECIPES
+    // =========================================================================
+    function renderSyncStatus() {
+      const dot = $('syncStatusDot');
+      const txt = $('syncStatusText');
+      const badge = $('settingsSyncBadge');
+      const desc = $('settingsSyncDesc');
+      const accLbl = $('accountBtnLabel');
+
+      if (!state.cloudConfigured) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+        txt.textContent = 'Local Mode';
+        badge.textContent = 'Local Mode';
+        accLbl.textContent = 'Sign In';
+      } else if (state.user) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+        txt.textContent = 'Cloud Synced';
+        badge.textContent = 'Cloud Synced';
+        desc.textContent = `Connected to Firebase Realtime Database as ${state.user.email}. Changes sync live across all your devices.`;
+        accLbl.textContent = state.user.displayName ? state.user.displayName.split(' ')[0] : 'Account';
+      } else {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-terracotta';
+        txt.textContent = 'Sign In to Sync';
+        badge.textContent = 'Sign In to Sync';
+        desc.textContent = 'Firebase is configured. Sign in with Google or Email to sync your recipes and groceries across devices.';
+        accLbl.textContent = 'Sign In';
+      }
+    }
+
+    function renderNav() {
+      const unchecked = state.groceries.filter((g) => !g.checked).length;
+      [$('mobileGroceryBadge'), $('desktopGroceryBadge')].forEach((b) => {
+        b.textContent = unchecked;
+        b.classList.toggle('hidden', unchecked === 0);
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+        const nav = btn.dataset.nav;
+        if (nav === 'add') return;
+        const active = state.activeView === nav;
+        btn.classList.toggle('text-terracotta', active);
+        btn.classList.toggle('text-stone-500', !active);
+        btn.classList.toggle('dark:text-stone-400', !active);
+      });
+
+      document.querySelectorAll('.desktop-nav-btn').forEach((btn) => {
+        const active = state.activeView === btn.dataset.nav;
+        btn.classList.toggle('bg-terracotta-light', active);
+        btn.classList.toggle('dark:bg-terracotta/25', active);
+        btn.classList.toggle('text-terracotta', active);
+        btn.classList.toggle('text-stone-600', !active);
+        btn.classList.toggle('dark:text-stone-300', !active);
+      });
+
+      $('recipesView').classList.toggle('hidden', state.activeView !== 'recipes');
+      $('groceriesView').classList.toggle('hidden', state.activeView !== 'groceries');
+      $('settingsView').classList.toggle('hidden', state.activeView !== 'settings');
+      $('recipesStickyControls').classList.toggle('hidden', state.activeView !== 'recipes');
+    }
+
+    function renderCategoryPills() {
+      $('categoryPills').innerHTML = FILTER_PILLS.map((pill) => {
+        const active = state.selectedFilter === pill;
+        return `
+          <button data-filter="${pill}" class="shrink-0 min-h-[38px] px-4 rounded-full text-xs sm:text-sm font-semibold transition-all border ${
+            active
+              ? 'bg-terracotta text-white border-terracotta shadow-xs'
+              : 'bg-white dark:bg-darkCard text-stone-600 dark:text-stone-300 border-stone-200 dark:border-darkBorder hover:border-terracotta/50'
+          }">${pill}</button>
+        `;
+      }).join('');
+    }
+
+    function getFilteredRecipes() {
+      return state.recipes.filter((r) => {
+        if (state.selectedFilter === 'Favorites' && !r.favorite) return false;
+        if (state.selectedFilter !== 'All' && state.selectedFilter !== 'Favorites' && r.category !== state.selectedFilter) return false;
+        if (state.searchQuery) {
+          const q = state.searchQuery.toLowerCase();
+          const hit = (r.title || '').toLowerCase().includes(q) ||
+            (r.description || '').toLowerCase().includes(q) ||
+            (r.category || '').toLowerCase().includes(q) ||
+            (r.ingredients || []).some((i) => i.toLowerCase().includes(q));
+          if (!hit) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderRecipes() {
+      const list = getFilteredRecipes();
+      $('recipesSectionTitle').textContent = state.selectedFilter === 'All' ? 'All Recipes' : state.selectedFilter === 'Favorites' ? 'Favorite Recipes' : `${state.selectedFilter} Recipes`;
+      $('recipeCountLabel').textContent = `${list.length} ${list.length === 1 ? 'recipe' : 'recipes'}`;
+
+      if (!list.length) {
+        $('recipeGrid').innerHTML = '';
+        $('emptyRecipesState').classList.remove('hidden');
+        return;
+      }
+
+      $('emptyRecipesState').classList.add('hidden');
+      $('recipeGrid').innerHTML = list.map((r) => {
+        const totalMin = (parseInt(r.prepMin, 10) || 0) + (parseInt(r.cookMin, 10) || 0);
+        const timeText = totalMin ? formatMinutes(totalMin) : 'Quick';
+        const fallback = `<div class="w-full h-full bg-gradient-to-br from-terracotta/20 via-amber-100/70 to-sage/25 dark:from-terracotta/30 dark:to-sage/30 flex items-center justify-center"><svg class="w-12 h-12 text-terracotta/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="6" r="1.2" fill="currentColor" stroke="none"/><path d="M4 16a8 8 0 0 1 16 0"/><path d="M2.5 16h19"/><path d="M5 19h14"/></svg></div>`;
+        return `
+          <article data-open-recipe="${esc(r.id)}" class="group bg-white dark:bg-darkCard rounded-2xl border border-stone-200/90 dark:border-darkBorder overflow-hidden shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col">
+            <div class="relative h-44 bg-stone-100 dark:bg-stone-800 overflow-hidden">
+              ${r.image
+                ? `<img src="${esc(r.image)}" alt="${esc(r.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.outerHTML=\`${fallback.replace(/"/g, '&quot;')}\`" />`
+                : fallback}
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/90 dark:bg-darkCard/90 text-sage-dark dark:text-emerald-300 backdrop-blur-xs shadow-xs">${esc(r.category || 'Dinner')}</span>
+              <button data-toggle-fav="${esc(r.id)}" aria-label="Toggle Favorite" class="absolute top-2.5 right-2.5 w-10 h-10 rounded-full bg-white/90 dark:bg-darkCard/90 backdrop-blur-xs flex items-center justify-center shadow-xs hover:scale-105 transition-transform">
+                <svg class="w-5 h-5 ${r.favorite ? 'text-terracotta fill-terracotta' : 'text-stone-500 dark:text-stone-300'}" fill="${r.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>
+              </button>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 class="font-serif text-base sm:text-lg font-bold text-espresso dark:text-stone-50 leading-snug line-clamp-2 group-hover:text-terracotta transition-colors">${esc(r.title)}</h3>
+                ${r.description ? `<p class="text-xs text-stone-500 dark:text-stone-400 mt-1.5 line-clamp-2">${esc(r.description)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-4 mt-3.5 pt-3 border-t border-stone-100 dark:border-darkBorder text-xs font-medium text-stone-500 dark:text-stone-400">
+                <span class="flex items-center gap-1"><svg class="w-4 h-4 text-terracotta" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>${esc(timeText)}</span>
+                <span class="flex items-center gap-1"><svg class="w-4 h-4 text-sage" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z"/></svg>${r.servings || 4} serv</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RECIPE READER & COOKING MODE
+    // =========================================================================
+    function openRecipeDetail(id) {
+      if (!state.recipes.find((r) => r.id === id)) return;
+      state.activeRecipeId = id;
+      state.scaleFactor = 1;
+      state.checkedIngredients = new Set();
+      state.completedSteps = new Set();
+      state.activeStepIndex = 0;
+      renderRecipeDetail();
+      $('recipeDetailModal').classList.remove('hidden');
+      $('recipeDetailModal').scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeRecipeDetail() {
+      $('recipeDetailModal').classList.add('hidden');
+      document.body.style.overflow = '';
+      state.activeRecipeId = null;
+      releaseWakeLock();
+    }
+
+    function renderRecipeDetail() {
+      const r = state.recipes.find((x) => x.id === state.activeRecipeId);
+      if (!r) return;
+
+      $('detailFavBtn').innerHTML = `<svg class="w-5 h-5 ${r.favorite ? 'text-terracotta fill-terracotta' : 'text-stone-500 dark:text-stone-300'}" fill="${r.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>`;
+
+      const baseServ = r.servings || 4;
+      const curServ = Math.max(0.5, Math.round(baseServ * state.scaleFactor * 10) / 10);
+      const chips = [
+        r.prepMin ? { l: 'Prep', v: formatMinutes(r.prepMin) } : null,
+        r.cookMin ? { l: 'Cook', v: formatMinutes(r.cookMin) } : null,
+        { l: 'Servings', v: `${curServ}` },
+      ].filter(Boolean);
+
+      $('recipeDetailContent').innerHTML = `
+        ${r.image ? `<div class="rounded-3xl overflow-hidden h-56 sm:h-72 mb-5 bg-stone-200 dark:bg-stone-800 shadow-sm"><img src="${esc(r.image)}" alt="${esc(r.title)}" class="w-full h-full object-cover" onerror="this.parentElement.classList.add('hidden')" /></div>` : ''}
+        <div class="mb-6">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-sage-light dark:bg-sage/25 text-sage-dark dark:text-emerald-300">${esc(r.category || 'Dinner')}</span>
+            ${r.sourceUrl ? `<a href="${esc(r.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-terracotta hover:underline flex items-center gap-1">Original Source<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg></a>` : ''}
+          </div>
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-espresso dark:text-stone-50 leading-tight">${esc(r.title)}</h1>
+          ${r.description ? `<p class="text-sm text-stone-600 dark:text-stone-300 mt-2 leading-relaxed">${esc(r.description)}</p>` : ''}
+          <div class="flex flex-wrap gap-2 mt-4">
+            ${chips.map((c) => `<div class="px-3.5 py-2 rounded-xl bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder"><span class="block text-[10px] font-bold uppercase tracking-wider text-stone-400">${c.l}</span><span class="text-sm font-semibold">${esc(c.v)}</span></div>`).join('')}
+          </div>
+        </div>
+
+        <!-- Ingredients -->
+        <div class="bg-white dark:bg-darkCard rounded-3xl border border-stone-200 dark:border-darkBorder p-5 mb-6 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-stone-100 dark:border-darkBorder">
+            <h2 class="font-serif text-xl font-bold">Ingredients</h2>
+            <div class="flex items-center bg-parchment dark:bg-darkBg rounded-xl p-1 border border-stone-200 dark:border-darkBorder">
+              <button data-scale-step="-1" class="w-9 h-9 rounded-lg flex items-center justify-center font-bold hover:bg-white dark:hover:bg-darkCard">−</button>
+              <span class="px-2.5 text-xs font-bold min-w-[74px] text-center">${curServ} serv</span>
+              <button data-scale-step="1" class="w-9 h-9 rounded-lg flex items-center justify-center font-bold hover:bg-white dark:hover:bg-darkCard">+</button>
+            </div>
+          </div>
+
+          <ul class="space-y-1.5">
+            ${(r.ingredients || []).map((ing, i) => {
+              const chk = state.checkedIngredients.has(i);
+              return `
+                <li>
+                  <button data-check-ing="${i}" class="w-full text-left flex items-start gap-3 p-2.5 rounded-xl hover:bg-parchment dark:hover:bg-darkBg transition-colors min-h-[44px]">
+                    <span class="mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 ${chk ? 'bg-sage border-sage text-white' : 'border-stone-300 dark:border-stone-600'}">
+                      ${chk ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+                    </span>
+                    <span class="text-sm sm:text-base leading-snug ${chk ? 'line-through text-stone-400' : ''}">${esc(scaleIngredient(ing, state.scaleFactor))}</span>
+                  </button>
+                </li>
+              `;
+            }).join('')}
+          </ul>
+
+          <button id="addAllToGroceryBtn" class="mt-5 w-full min-h-[46px] rounded-xl bg-sage hover:bg-sage-dark text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+            Add to Grocery List
+          </button>
+        </div>
+
+        <!-- Instructions -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-serif text-xl font-bold">Instructions</h2>
+            <span class="text-xs text-stone-500 dark:text-stone-400">Tap step to check off</span>
+          </div>
+          <ol class="space-y-3">
+            ${(r.instructions || []).map((st, i) => {
+              const done = state.completedSteps.has(i);
+              const act = state.activeStepIndex === i && !done;
+              return `
+                <li>
+                  <button data-toggle-step="${i}" class="w-full text-left p-4 rounded-2xl border transition-all ${
+                    done ? 'bg-stone-100/70 dark:bg-darkCard/50 border-stone-200 dark:border-darkBorder opacity-60'
+                    : act ? 'bg-white dark:bg-darkCard border-terracotta ring-2 ring-terracotta/20 shadow-sm'
+                    : 'bg-white dark:bg-darkCard border-stone-200 dark:border-darkBorder hover:border-terracotta/40'
+                  }">
+                    <div class="flex items-start gap-3.5">
+                      <span class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
+                        done ? 'bg-sage text-white' : act ? 'bg-terracotta text-white' : 'bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder'
+                      }">${done ? '✓' : i + 1}</span>
+                      <p class="text-sm sm:text-base leading-relaxed ${done ? 'line-through text-stone-500' : ''}">${esc(st)}</p>
+                    </div>
+                  </button>
+                </li>
+              `;
+            }).join('')}
+          </ol>
+        </div>
+      `;
+    }
+
+    async function toggleWakeLock() {
+      if (!('wakeLock' in navigator)) { showToast('Keep Awake is not supported in this browser.', 'info'); return; }
+      if (state.wakeLockSentinel) { await releaseWakeLock(); showToast('Screen wake lock off.', 'info'); return; }
+      try {
+        state.wakeLockSentinel = await navigator.wakeLock.request('screen');
+        updateWakeLockUI(true);
+        showToast('Screen will stay awake while cooking!', 'success');
+        state.wakeLockSentinel.addEventListener('release', () => { state.wakeLockSentinel = null; updateWakeLockUI(false); });
+      } catch (_) { showToast('Could not enable Keep Awake.', 'error'); }
+    }
+
+    async function releaseWakeLock() {
+      if (state.wakeLockSentinel) { try { await state.wakeLockSentinel.release(); } catch (_) {} state.wakeLockSentinel = null; }
+      updateWakeLockUI(false);
+    }
+
+    function updateWakeLockUI(on) {
+      $('wakeLockBtn').classList.toggle('bg-sage', on);
+      $('wakeLockBtn').classList.toggle('text-white', on);
+      $('wakeLockBtn').classList.toggle('border-sage', on);
+      $('wakeLockLabel').textContent = on ? 'Awake On' : 'Keep Awake';
+    }
+
+    // =========================================================================
+    // GROCERY LIST RENDERING
+    // =========================================================================
+    function renderGroceries() {
+      if (!state.groceries.length) {
+        $('groceryListContainer').innerHTML = '';
+        $('emptyGroceriesState').classList.remove('hidden');
+        renderNav();
+        return;
+      }
+      $('emptyGroceriesState').classList.add('hidden');
+      const groups = {};
+      state.groceries.forEach((g) => {
+        const k = g.recipeTitle || 'Custom Items';
+        if (!groups[k]) groups[k] = [];
+        groups[k].push(g);
+      });
+      $('groceryListContainer').innerHTML = Object.entries(groups).map(([name, items]) => `
+        <div class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder overflow-hidden">
+          <div class="px-4 py-2.5 bg-stone-50 dark:bg-darkBg/60 border-b border-stone-100 dark:border-darkBorder flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-sage-dark dark:text-emerald-300">${esc(name)}</span>
+            <span class="text-[11px] font-semibold text-stone-400">${items.length}</span>
+          </div>
+          <ul class="divide-y divide-stone-100 dark:divide-darkBorder">
+            ${items.map((item) => `
+              <li class="flex items-center justify-between gap-2 px-3 py-1">
+                <button data-toggle-grocery="${esc(item.id)}" class="flex-1 text-left flex items-center gap-3 py-2 min-h-[44px]">
+                  <span class="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 ${item.checked ? 'bg-sage border-sage text-white' : 'border-stone-300 dark:border-stone-600'}">
+                    ${item.checked ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+                  </span>
+                  <span class="text-sm ${item.checked ? 'line-through text-stone-400' : ''}">${esc(item.text)}</span>
+                </button>
+                <button data-del-grocery="${esc(item.id)}" aria-label="Remove item" class="w-9 h-9 rounded-lg flex items-center justify-center text-stone-400 hover:text-red-500">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+      `).join('');
+      renderNav();
+    }
+
+    // =========================================================================
+    // MANUAL FORM BUILDER (INTERACTIVE ROWS + BULK PASTE TOGGLES)
+    // =========================================================================
+    function createIngRow(val = '') {
+      const div = document.createElement('div');
+      div.className = 'flex items-center gap-2';
+      div.innerHTML = `
+        <input type="text" class="ing-row-input flex-1 min-h-[42px] px-3 rounded-xl bg-parchment dark:bg-darkCard border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" placeholder="e.g., 2 tbsp olive oil" value="${esc(val)}" />
+        <button type="button" class="del-row-btn w-9 h-9 rounded-xl flex items-center justify-center text-stone-400 hover:text-red-500 shrink-0" aria-label="Remove ingredient">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      `;
+      div.querySelector('.del-row-btn').addEventListener('click', () => {
+        if ($('ingRowsContainer').children.length > 1) div.remove();
+        else div.querySelector('input').value = '';
+      });
+      return div;
+    }
+
+    function createStepRow(val = '', idx = 1) {
+      const div = document.createElement('div');
+      div.className = 'flex items-start gap-2';
+      div.innerHTML = `
+        <span class="step-num-badge mt-2.5 w-6 h-6 rounded-full bg-terracotta-light dark:bg-terracotta/25 text-terracotta text-xs font-bold flex items-center justify-center shrink-0">${idx}</span>
+        <textarea rows="2" class="step-row-input flex-1 p-2.5 rounded-xl bg-parchment dark:bg-darkCard border border-stone-300 dark:border-darkBorder text-sm focus:outline-none focus:ring-2 focus:ring-terracotta/40" placeholder="Describe this step...">${esc(val)}</textarea>
+        <button type="button" class="del-row-btn mt-1 w-9 h-9 rounded-xl flex items-center justify-center text-stone-400 hover:text-red-500 shrink-0" aria-label="Remove step">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      `;
+      div.querySelector('.del-row-btn').addEventListener('click', () => {
+        if ($('stepRowsContainer').children.length > 1) { div.remove(); renumberSteps(); }
+        else div.querySelector('textarea').value = '';
+      });
+      return div;
+    }
+
+    function renumberSteps() {
+      Array.from($('stepRowsContainer').children).forEach((row, i) => {
+        const badge = row.querySelector('.step-num-badge');
+        if (badge) badge.textContent = i + 1;
+      });
+    }
+
+    function setIngValues(list) {
+      const container = $('ingRowsContainer');
+      container.innerHTML = '';
+      const arr = list && list.length ? list : [''];
+      arr.forEach((v) => container.appendChild(createIngRow(v)));
+      $('ingBulkTextarea').value = (list || []).join('\n');
+    }
+
+    function getIngValues() {
+      if (state.ingBulkMode) {
+        return $('ingBulkTextarea').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      }
+      return Array.from($('ingRowsContainer').querySelectorAll('.ing-row-input')).map((i) => i.value.trim()).filter(Boolean);
+    }
+
+    function setStepValues(list) {
+      const container = $('stepRowsContainer');
+      container.innerHTML = '';
+      const arr = list && list.length ? list : [''];
+      arr.forEach((v, i) => container.appendChild(createStepRow(v, i + 1)));
+      $('stepBulkTextarea').value = (list || []).join('\n');
+    }
+
+    function getStepValues() {
+      if (state.stepBulkMode) {
+        return $('stepBulkTextarea').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      }
+      return Array.from($('stepRowsContainer').querySelectorAll('.step-row-input')).map((i) => i.value.trim()).filter(Boolean);
+    }
+
+    function updatePhotoPreview(url) {
+      if (url) {
+        $('photoPreviewImg').src = url;
+        $('photoPreviewWrap').classList.remove('hidden');
+      } else {
+        $('photoPreviewImg').src = '';
+        $('photoPreviewWrap').classList.add('hidden');
+      }
+    }
+
+    function openAddModal(tab = 'url', editRecipe = null) {
+      $('addModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      $('fetchUrlStatus').classList.add('hidden');
+      $('reviewBanner').classList.add('hidden');
+
+      // Reset bulk modes
+      state.ingBulkMode = false;
+      state.stepBulkMode = false;
+      $('ingRowsContainer').classList.remove('hidden');
+      $('addIngRowBtn').classList.remove('hidden');
+      $('ingBulkTextarea').classList.add('hidden');
+      $('toggleBulkIngBtn').textContent = 'Bulk Paste';
+      $('stepRowsContainer').classList.remove('hidden');
+      $('addStepRowBtn').classList.remove('hidden');
+      $('stepBulkTextarea').classList.add('hidden');
+      $('toggleBulkStepBtn').textContent = 'Bulk Paste';
+
+      if (editRecipe) {
+        $('addModalTitle').textContent = 'Edit Recipe';
+        $('addModalSubtitle').textContent = 'Update any details below and save';
+        $('addTabsBar').classList.add('hidden');
+        populateForm(editRecipe, false);
+        switchAddTab('manual');
+      } else {
+        $('addModalTitle').textContent = 'Add Recipe';
+        $('addModalSubtitle').textContent = 'Import from URL, create manually, or paste text';
+        $('addTabsBar').classList.remove('hidden');
+        $('recipeForm').reset();
+        $('formRecipeId').value = '';
+        $('recipeUrlInput').value = '';
+        $('pasteContentInput').value = '';
+        updatePhotoPreview('');
+        setIngValues(['', '']);
+        setStepValues(['', '']);
+        switchAddTab(tab);
+      }
+    }
+
+    function closeAddModal() {
+      $('addModal').classList.add('hidden');
+      if (!state.activeRecipeId) document.body.style.overflow = '';
+    }
+
+    function switchAddTab(tab) {
+      document.querySelectorAll('.add-tab-btn').forEach((btn) => {
+        const active = btn.dataset.addTab === tab;
+        btn.classList.toggle('border-terracotta', active);
+        btn.classList.toggle('text-terracotta', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-stone-500', !active);
+      });
+      $('addTabUrl').classList.toggle('hidden', tab !== 'url');
+      $('recipeForm').classList.toggle('hidden', tab !== 'manual');
+      $('addTabPaste').classList.toggle('hidden', tab !== 'paste');
+    }
+
+    function populateForm(data, showBanner = true) {
+      $('formRecipeId').value = data.id || '';
+      $('formTitle').value = data.title || '';
+      $('formCategory').value = data.category || 'Dinner';
+      $('formServings').value = data.servings || 4;
+      $('formPrepMin').value = data.prepMin || '';
+      $('formCookMin').value = data.cookMin || '';
+      $('formImageUrl').value = data.image || '';
+      updatePhotoPreview(data.image || '');
+      $('formSourceUrl').value = data.sourceUrl || '';
+      $('formDescription').value = data.description || '';
+      setIngValues(data.ingredients || []);
+      setStepValues(data.instructions || []);
+      $('reviewBanner').classList.toggle('hidden', !showBanner);
+    }
+
+    // =========================================================================
+    // AUTH MODAL
+    // =========================================================================
+    function openAuthModal() {
+      $('authModal').classList.remove('hidden');
+      $('authErrorMsg').classList.add('hidden');
+      $('authConfigNotice').classList.toggle('hidden', state.cloudConfigured);
+      $('authSignedOutView').classList.toggle('hidden', Boolean(state.user));
+      $('authSignedInView').classList.toggle('hidden', !state.user);
+      if (state.user) $('authUserEmail').textContent = state.user.email || state.user.uid;
+    }
+
+    function closeAuthModal() {
+      $('authModal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    function bindEvents() {
+      $('themeToggleBtn').addEventListener('click', () => applyTheme(!document.documentElement.classList.contains('dark')));
+      $('settingsThemeBtn').addEventListener('click', () => applyTheme(!document.documentElement.classList.contains('dark')));
+
+      $('brandHomeBtn').addEventListener('click', () => {
+        state.activeView = 'recipes';
+        state.selectedFilter = 'All';
+        renderAll();
+      });
+
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.nav;
+          if (target === 'add') { openAddModal('url'); return; }
+          state.activeView = target;
+          renderAll();
+        });
+      });
+
+      $('searchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value.trim();
+        $('clearSearchBtn').classList.toggle('hidden', !state.searchQuery);
+        renderRecipes();
+      });
+
+      $('clearSearchBtn').addEventListener('click', () => {
+        $('searchInput').value = '';
+        state.searchQuery = '';
+        $('clearSearchBtn').classList.add('hidden');
+        renderRecipes();
+      });
+
+      $('categoryPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-filter]');
+        if (!btn) return;
+        state.selectedFilter = btn.dataset.filter;
+        renderCategoryPills();
+        renderRecipes();
+      });
+
+      $('emptyImportBtn').addEventListener('click', () => openAddModal('url'));
+      $('emptyManualBtn').addEventListener('click', () => openAddModal('manual'));
+
+      // Recipe Cards
+      $('recipeGrid').addEventListener('click', (e) => {
+        const fav = e.target.closest('[data-toggle-fav]');
+        if (fav) {
+          e.stopPropagation();
+          const r = state.recipes.find((x) => x.id === fav.dataset.toggleFav);
+          if (r) {
+            r.favorite = !r.favorite;
+            persistRecipe(r);
+            renderRecipes();
+            showToast(r.favorite ? 'Added to Favorites' : 'Removed from Favorites', 'info');
+          }
+          return;
+        }
+        const card = e.target.closest('[data-open-recipe]');
+        if (card) openRecipeDetail(card.dataset.openRecipe);
+      });
+
+      // Recipe Reader Header
+      $('closeDetailBtn').addEventListener('click', closeRecipeDetail);
+      $('wakeLockBtn').addEventListener('click', toggleWakeLock);
+      $('detailFavBtn').addEventListener('click', () => {
+        const r = state.recipes.find((x) => x.id === state.activeRecipeId);
+        if (r) {
+          r.favorite = !r.favorite;
+          persistRecipe(r);
+          renderRecipeDetail();
+          renderRecipes();
+        }
+      });
+      $('detailEditBtn').addEventListener('click', () => {
+        const r = state.recipes.find((x) => x.id === state.activeRecipeId);
+        if (r) openAddModal('manual', r);
+      });
+      $('detailDeleteBtn').addEventListener('click', () => {
+        const r = state.recipes.find((x) => x.id === state.activeRecipeId);
+        if (!r) return;
+        openConfirm('Delete Recipe?', `Permanently delete "${r.title}"?`, 'Delete', () => {
+          state.recipes = state.recipes.filter((x) => x.id !== r.id);
+          removeRecipeFromCloud(r.id);
+          closeRecipeDetail();
+          renderRecipes();
+          showToast('Recipe deleted.', 'info');
+        });
+      });
+
+      // Recipe Reader Body Interactions
+      $('recipeDetailContent').addEventListener('click', (e) => {
+        const r = state.recipes.find((x) => x.id === state.activeRecipeId);
+        if (!r) return;
+        const scaleBtn = e.target.closest('[data-scale-step]');
+        if (scaleBtn) {
+          const base = r.servings || 4;
+          const cur = Math.max(1, Math.round(base * state.scaleFactor));
+          const next = Math.max(1, cur + parseInt(scaleBtn.dataset.scaleStep, 10));
+          state.scaleFactor = next / base;
+          renderRecipeDetail();
+          return;
+        }
+        const ingBtn = e.target.closest('[data-check-ing]');
+        if (ingBtn) {
+          const i = parseInt(ingBtn.dataset.checkIng, 10);
+          if (state.checkedIngredients.has(i)) state.checkedIngredients.delete(i);
+          else state.checkedIngredients.add(i);
+          renderRecipeDetail();
+          return;
+        }
+        const stepBtn = e.target.closest('[data-toggle-step]');
+        if (stepBtn) {
+          const i = parseInt(stepBtn.dataset.toggleStep, 10);
+          if (state.completedSteps.has(i)) { state.completedSteps.delete(i); state.activeStepIndex = i; }
+          else { state.completedSteps.add(i); state.activeStepIndex = i + 1; }
+          renderRecipeDetail();
+          return;
+        }
+        if (e.target.closest('#addAllToGroceryBtn')) {
+          const unchecked = (r.ingredients || []).filter((_, i) => !state.checkedIngredients.has(i));
+          const toAdd = unchecked.length ? unchecked : (r.ingredients || []);
+          toAdd.forEach((ing) => {
+            state.groceries.push({
+              id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              text: scaleIngredient(ing, state.scaleFactor),
+              recipeTitle: r.title,
+              checked: false
+            });
+          });
+          persistGroceries();
+          renderGroceries();
+          showToast(`Added ${toAdd.length} items to Grocery List!`, 'success');
+        }
+      });
+
+      // Add / Edit Modal
+      $('closeAddModalBtn').addEventListener('click', closeAddModal);
+      $('cancelFormBtn').addEventListener('click', closeAddModal);
+      $('addModal').addEventListener('click', (e) => { if (e.target === $('addModal')) closeAddModal(); });
+      document.querySelectorAll('.add-tab-btn').forEach((btn) => btn.addEventListener('click', () => switchAddTab(btn.dataset.addTab)));
+
+      // Photo URL & Upload Compression
+      $('formImageUrl').addEventListener('input', (e) => updatePhotoPreview(e.target.value.trim()));
+      $('removePhotoBtn').addEventListener('click', () => { $('formImageUrl').value = ''; $('formImageFile').value = ''; updatePhotoPreview(''); });
+      $('formImageFile').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const compressed = await compressRecipePhoto(file, 640);
+          $('formImageUrl').value = compressed;
+          updatePhotoPreview(compressed);
+          showToast('Photo compressed & ready!', 'success');
+        } catch (_) {
+          showToast('Could not process photo.', 'error');
+        }
+        e.target.value = '';
+      });
+
+      // Interactive Ingredients & Steps Builders
+      $('addIngRowBtn').addEventListener('click', () => {
+        const row = createIngRow('');
+        $('ingRowsContainer').appendChild(row);
+        row.querySelector('input').focus();
+      });
+      $('addStepRowBtn').addEventListener('click', () => {
+        const row = createStepRow('', $('stepRowsContainer').children.length + 1);
+        $('stepRowsContainer').appendChild(row);
+        row.querySelector('textarea').focus();
+      });
+
+      $('toggleBulkIngBtn').addEventListener('click', () => {
+        if (!state.ingBulkMode) {
+          $('ingBulkTextarea').value = getIngValues().join('\n');
+          state.ingBulkMode = true;
+          $('ingRowsContainer').classList.add('hidden');
+          $('addIngRowBtn').classList.add('hidden');
+          $('ingBulkTextarea').classList.remove('hidden');
+          $('toggleBulkIngBtn').textContent = 'Row Builder';
+        } else {
+          const vals = getIngValues();
+          state.ingBulkMode = false;
+          setIngValues(vals);
+          $('ingRowsContainer').classList.remove('hidden');
+          $('addIngRowBtn').classList.remove('hidden');
+          $('ingBulkTextarea').classList.add('hidden');
+          $('toggleBulkIngBtn').textContent = 'Bulk Paste';
+        }
+      });
+
+      $('toggleBulkStepBtn').addEventListener('click', () => {
+        if (!state.stepBulkMode) {
+          $('stepBulkTextarea').value = getStepValues().join('\n');
+          state.stepBulkMode = true;
+          $('stepRowsContainer').classList.add('hidden');
+          $('addStepRowBtn').classList.add('hidden');
+          $('stepBulkTextarea').classList.remove('hidden');
+          $('toggleBulkStepBtn').textContent = 'Step Builder';
+        } else {
+          const vals = getStepValues();
+          state.stepBulkMode = false;
+          setStepValues(vals);
+          $('stepRowsContainer').classList.remove('hidden');
+          $('addStepRowBtn').classList.remove('hidden');
+          $('stepBulkTextarea').classList.add('hidden');
+          $('toggleBulkStepBtn').textContent = 'Bulk Paste';
+        }
+      });
+
+      // URL Fetch Handler
+      $('fetchUrlBtn').addEventListener('click', async () => {
+        const url = $('recipeUrlInput').value.trim();
+        if (!url || !/^https?:\/\//i.test(url)) {
+          $('fetchUrlStatus').textContent = 'Enter a valid website URL starting with https://';
+          $('fetchUrlStatus').className = 'text-xs rounded-xl p-3 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300';
+          return;
+        }
+        $('fetchUrlBtn').disabled = true;
+        $('fetchUrlSpinner').classList.remove('hidden');
+        $('fetchUrlBtnText').textContent = 'Fetching Recipe...';
+        $('fetchUrlStatus').classList.add('hidden');
+
+        try {
+          const parsed = await fetchAndParseUrl(url);
+          populateForm(parsed, true);
+          switchAddTab('manual');
+          showToast(`Parsed via ${parsed.method}!`, 'success');
+        } catch (err) {
+          $('fetchUrlStatus').innerHTML = `<strong>Couldn't fetch automatically:</strong> ${esc(err.message)}<br/>Some sites block public proxies. Copy the recipe and use the <strong>Paste Text / HTML</strong> tab.`;
+          $('fetchUrlStatus').className = 'text-xs leading-relaxed rounded-xl p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800';
+        } finally {
+          $('fetchUrlBtn').disabled = false;
+          $('fetchUrlSpinner').classList.add('hidden');
+          $('fetchUrlBtnText').textContent = 'Fetch Recipe';
+        }
+      });
+
+      // Paste Text/HTML Handler
+      $('parsePasteBtn').addEventListener('click', () => {
+        const raw = $('pasteContentInput').value.trim();
+        if (!raw) { showToast('Paste recipe text or HTML first.', 'error'); return; }
+        let parsed = /<html|<script|application\/ld\+json/i.test(raw) ? parseRecipeHtml(raw, '') : null;
+        if (!parsed) parsed = parsePlainText(raw);
+        if (parsed) {
+          populateForm(parsed, true);
+          switchAddTab('manual');
+          showToast('Extracted recipe! Review and save.', 'success');
+        } else {
+          showToast('Could not detect recipe details.', 'error');
+        }
+      });
+
+      // Save Recipe Form
+      $('recipeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const ingredients = getIngValues();
+        const instructions = getStepValues();
+        if (!ingredients.length || !instructions.length) {
+          showToast('Please add at least one ingredient and one instruction step.', 'error');
+          return;
+        }
+        const id = $('formRecipeId').value || ('r_' + Date.now());
+        const existing = state.recipes.find((x) => x.id === id);
+        const recipe = {
+          id,
+          title: $('formTitle').value.trim(),
+          category: $('formCategory').value,
+          servings: Math.max(1, parseInt($('formServings').value || '4', 10)),
+          prepMin: parseInt($('formPrepMin').value, 10) || 0,
+          cookMin: parseInt($('formCookMin').value, 10) || 0,
+          image: $('formImageUrl').value.trim(),
+          sourceUrl: $('formSourceUrl').value.trim(),
+          description: $('formDescription').value.trim(),
+          ingredients,
+          instructions,
+          favorite: existing ? Boolean(existing.favorite) : false,
+          createdAt: existing ? existing.createdAt : Date.now(),
+        };
+
+        if (existing) {
+          const idx = state.recipes.findIndex((x) => x.id === id);
+          state.recipes[idx] = recipe;
+        } else {
+          state.recipes.unshift(recipe);
+        }
+
+        await persistRecipe(recipe);
+        closeAddModal();
+        renderRecipes();
+        if (state.activeRecipeId === id) renderRecipeDetail();
+        showToast(existing ? 'Recipe updated!' : 'Recipe saved to Plated!', 'success');
+      });
+
+      // Groceries Handlers
+      $('quickAddGroceryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = $('quickGroceryInput').value.trim();
+        if (!text) return;
+        state.groceries.unshift({ id: 'g_' + Date.now(), text, recipeTitle: 'Custom Items', checked: false });
+        $('quickGroceryInput').value = '';
+        persistGroceries();
+        renderGroceries();
+      });
+
+      $('groceryListContainer').addEventListener('click', (e) => {
+        const tog = e.target.closest('[data-toggle-grocery]');
+        if (tog) {
+          const g = state.groceries.find((x) => x.id === tog.dataset.toggleGrocery);
+          if (g) { g.checked = !g.checked; persistGroceries(); renderGroceries(); }
+          return;
+        }
+        const del = e.target.closest('[data-del-grocery]');
+        if (del) {
+          state.groceries = state.groceries.filter((x) => x.id !== del.dataset.delGrocery);
+          persistGroceries();
+          renderGroceries();
+        }
+      });
+
+      $('clearCheckedGroceriesBtn').addEventListener('click', () => {
+        const before = state.groceries.length;
+        state.groceries = state.groceries.filter((g) => !g.checked);
+        if (state.groceries.length < before) { persistGroceries(); renderGroceries(); showToast('Cleared checked items.', 'info'); }
+      });
+
+      $('clearAllGroceriesBtn').addEventListener('click', () => {
+        if (!state.groceries.length) return;
+        openConfirm('Clear Grocery List?', 'Remove all items from your grocery list?', 'Clear All', () => {
+          state.groceries = [];
+          persistGroceries();
+          renderGroceries();
+          showToast('Grocery list cleared.', 'info');
+        });
+      });
+
+      // Settings & Backup Handlers
+      $('accountBtn').addEventListener('click', openAuthModal);
+      $('settingsAuthBtn').addEventListener('click', openAuthModal);
+      $('closeAuthModalBtn').addEventListener('click', closeAuthModal);
+      $('authModal').addEventListener('click', (e) => { if (e.target === $('authModal')) closeAuthModal(); });
+
+      $('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), recipes: state.recipes, groceries: state.groceries }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `plated-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Recipes exported as JSON!', 'success');
+      });
+
+      $('importJsonInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const data = JSON.parse(reader.result);
+            const list = Array.isArray(data) ? data : data.recipes;
+            if (!Array.isArray(list)) throw new Error();
+            const existingIds = new Set(state.recipes.map((r) => r.id));
+            let added = 0;
+            for (const r of list) {
+              if (r && r.title && !existingIds.has(r.id)) {
+                state.recipes.push(r);
+                await persistRecipe(r);
+                added++;
+              }
+            }
+            renderRecipes();
+            showToast(`Imported ${added} new ${added === 1 ? 'recipe' : 'recipes'}!`, 'success');
+          } catch (_) { showToast('Invalid JSON backup file.', 'error'); }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      $('resetDemoBtn').addEventListener('click', async () => {
+        const existingIds = new Set(state.recipes.map((r) => r.id));
+        let added = 0;
+        for (const sr of STARTER_RECIPES) {
+          if (!existingIds.has(sr.id)) {
+            const copy = JSON.parse(JSON.stringify(sr));
+            state.recipes.push(copy);
+            await persistRecipe(copy);
+            added++;
+          }
+        }
+        renderRecipes();
+        showToast(added ? `Restored ${added} starter recipes.` : 'All starter recipes are already present.', 'info');
+      });
+
+      $('seedCloudBtn').addEventListener('click', async () => {
+        if (!state.fb || !state.cloudConfigured) {
+          showToast('Configure FIREBASE_CONFIG in index.html first.', 'info');
+          return;
+        }
+        try {
+          for (const sr of STARTER_RECIPES) {
+            await state.fb.set(state.fb.ref(state.fb.db, `recipes/${sr.id}`), sr);
+          }
+          showToast('Seeded 4 starter recipes to Firebase!', 'success');
+        } catch (err) {
+          showToast('Could not seed cloud: Sign in first.', 'error');
+        }
+      });
+
+      // Auth Actions (Google + Email/Password)
+      $('googleSignInBtn').addEventListener('click', async () => {
+        if (!state.fb) { showToast('Firebase not configured yet.', 'info'); return; }
+        $('authErrorMsg').classList.add('hidden');
+        try {
+          const provider = new state.fb.GoogleAuthProvider();
+          await state.fb.signInWithPopup(state.fb.auth, provider);
+          closeAuthModal();
+          showToast('Signed in with Google!', 'success');
+        } catch (err) {
+          if (err.code !== 'auth/popup-closed-by-user') {
+            $('authErrorMsg').textContent = err.message;
+            $('authErrorMsg').classList.remove('hidden');
+          }
+        }
+      });
+
+      $('emailAuthForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.fb) { showToast('Firebase not configured yet.', 'info'); return; }
+        $('authErrorMsg').classList.add('hidden');
+        try {
+          await state.fb.signInWithEmailAndPassword(state.fb.auth, $('authEmailInput').value.trim(), $('authPasswordInput').value);
+          closeAuthModal();
+          showToast('Signed in!', 'success');
+        } catch (err) {
+          $('authErrorMsg').textContent = err.message;
+          $('authErrorMsg').classList.remove('hidden');
+        }
+      });
+
+      $('emailSignUpBtn').addEventListener('click', async () => {
+        if (!state.fb) { showToast('Firebase not configured yet.', 'info'); return; }
+        const email = $('authEmailInput').value.trim();
+        const pass = $('authPasswordInput').value;
+        if (!email || pass.length < 6) {
+          $('authErrorMsg').textContent = 'Enter a valid email and 6+ character password.';
+          $('authErrorMsg').classList.remove('hidden');
+          return;
+        }
+        $('authErrorMsg').classList.add('hidden');
+        try {
+          await state.fb.createUserWithEmailAndPassword(state.fb.auth, email, pass);
+          closeAuthModal();
+          showToast('Account created & signed in!', 'success');
+        } catch (err) {
+          $('authErrorMsg').textContent = err.message;
+          $('authErrorMsg').classList.remove('hidden');
+        }
+      });
+
+      $('signOutBtn').addEventListener('click', async () => {
+        if (state.fb) {
+          await state.fb.signOut(state.fb.auth);
+          closeAuthModal();
+          showToast('Signed out.', 'info');
+        }
+      });
+
+      // Confirm Modal
+      $('confirmCancelBtn').addEventListener('click', closeConfirm);
+      $('confirmOkBtn').addEventListener('click', () => { if (typeof confirmCb === 'function') confirmCb(); closeConfirm(); });
+    }
+
+    function renderAll() {
+      renderSyncStatus();
+      renderNav();
+      renderCategoryPills();
+      renderRecipes();
+      renderGroceries();
+    }
+
+    // =========================================================================
+    // DYNAMIC FIREBASE CONNECTION (CDN v13.5.1 — NEVER BLOCKS INITIAL RENDER)
+    // =========================================================================
+    async function connectFirebase() {
+      if (!state.cloudConfigured) return;
+      try {
+        const [appMod, dbMod, authMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js'),
+          import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'),
+        ]);
+
+        const app = appMod.initializeApp(FIREBASE_CONFIG);
+        const db = dbMod.getDatabase(app);
+        const auth = authMod.getAuth(app);
+
+        state.fb = {
+          db, auth,
+          ref: dbMod.ref, set: dbMod.set, onValue: dbMod.onValue,
+          GoogleAuthProvider: authMod.GoogleAuthProvider,
+          signInWithPopup: authMod.signInWithPopup,
+          signInWithEmailAndPassword: authMod.signInWithEmailAndPassword,
+          createUserWithEmailAndPassword: authMod.createUserWithEmailAndPassword,
+          signOut: authMod.signOut,
+        };
+
+        authMod.onAuthStateChanged(auth, (user) => {
+          state.user = user;
+          renderSyncStatus();
+        });
+
+        // Real-time Recipes listener
+        dbMod.onValue(dbMod.ref(db, 'recipes'), (snap) => {
+          const val = snap.val();
+          if (val && typeof val === 'object') {
+            state.recipes = Object.values(val).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            saveLocalCache();
+            renderRecipes();
+            if (state.activeRecipeId) renderRecipeDetail();
+          }
+          state.cloudConnected = true;
+          renderSyncStatus();
+        });
+
+        // Real-time Groceries listener
+        dbMod.onValue(dbMod.ref(db, 'groceries'), (snap) => {
+          const val = snap.val();
+          state.groceries = val && typeof val === 'object' ? Object.values(val) : [];
+          saveLocalCache();
+          renderGroceries();
+        });
+      } catch (err) {
+        console.warn('Firebase dynamic load failed, staying in Local Mode:', err);
+        state.cloudConfigured = false;
+        renderSyncStatus();
+      }
+    }
+
+    // =========================================================================
+    // BOOTSTRAP: RENDER IMMEDIATELY, THEN CONNECT FIREBASE
+    // =========================================================================
+    initTheme();
+    loadLocalData();
+    bindEvents();
+    renderAll();
+    connectFirebase();
+  </script>
+</body>
+</html>
