@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Self-Hosting Plated — Installation Guide</title>
 
+  <!-- Google Fonts: Fraunces (Editorial Serif) & Inter (Clean UI Sans) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
+  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -42,10 +44,18 @@
   </script>
 
   <style>
+    pre code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
     @media print {
-      header, .no-print { display: none !important; }
-      body { background: #ffffff !important; color: #1F1B18 !important; }
-      .print-card { border: 1px solid #d6d3d1 !important; box-shadow: none !important; break-inside: avoid; }
+      header, .no-print, .copy-btn { display: none !important; }
+      body { background: #ffffff !important; color: #111111 !important; }
+      .print-card {
+        break-inside: avoid;
+        border: 1px solid #d6d3d1 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+      }
     }
   </style>
 </head>
@@ -64,19 +74,20 @@
           </svg>
         </div>
         <div>
-          <span class="font-serif text-lg sm:text-xl font-bold leading-none tracking-tight text-espresso dark:text-stone-50 block">Plated</span>
+          <span class="font-serif text-xl font-bold leading-none tracking-tight text-espresso dark:text-stone-50 block">Plated</span>
           <span class="text-[11px] font-semibold text-stone-500 dark:text-stone-400">Self-Hosting Guide</span>
         </div>
       </a>
 
       <div class="flex items-center gap-2">
-        <a href="/index.html" class="h-10 px-3.5 rounded-xl bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-xs sm:text-sm font-semibold flex items-center gap-1.5 hover:border-terracotta/60 transition-colors">
-          ← Back to App
-        </a>
-        <button id="printBtn" type="button" class="hidden sm:inline-flex h-10 px-3.5 rounded-xl bg-sage hover:bg-sage-dark text-white text-xs sm:text-sm font-semibold items-center gap-1.5 transition-colors">
-          Print Guide
+        <button id="printBtn" type="button" class="hidden sm:inline-flex h-10 px-3.5 rounded-xl items-center gap-1.5 bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-xs font-semibold text-stone-700 dark:text-stone-200 hover:border-terracotta/60 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+          </svg>
+          Print
         </button>
-        <button id="themeToggleBtn" title="Toggle Dark Mode" aria-label="Toggle Dark Mode" class="w-10 h-10 rounded-xl flex items-center justify-center bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-stone-600 dark:text-stone-300 hover:border-terracotta/50 transition-colors">
+
+        <button id="themeToggleBtn" type="button" title="Toggle Dark Mode" aria-label="Toggle Dark Mode" class="w-10 h-10 rounded-xl flex items-center justify-center bg-white dark:bg-darkCard border border-stone-200 dark:border-darkBorder text-stone-600 dark:text-stone-300 hover:border-terracotta/50 transition-colors">
           <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
           </svg>
@@ -84,201 +95,297 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
           </svg>
         </button>
+
+        <a href="/index.html" class="h-10 px-3.5 rounded-xl inline-flex items-center gap-1.5 bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-semibold transition-colors shadow-xs">
+          &larr; Back to Plated
+        </a>
       </div>
     </div>
   </header>
 
   <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="max-w-4xl mx-auto px-4 py-8 space-y-6 pb-20">
+  <main class="max-w-4xl mx-auto px-4 py-8 sm:py-10 space-y-6">
 
     <!-- HERO -->
     <section class="bg-white dark:bg-darkCard rounded-3xl border border-stone-200 dark:border-darkBorder p-6 sm:p-8 shadow-xs print-card">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-sage-light dark:bg-sage/25 text-sage-dark dark:text-emerald-300 mb-3">
-        10-Minute Setup • 100% Free Tier
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-sage-light dark:bg-sage/20 text-sage-dark dark:text-emerald-300 mb-3">
+        <span>~10 Minute Setup</span>
+        <span>&bull;</span>
+        <span>100% Free Tiers</span>
       </div>
       <h1 class="font-serif text-3xl sm:text-4xl font-bold text-espresso dark:text-stone-50 tracking-tight">
         Self-Hosting Plated
       </h1>
-      <p class="text-sm sm:text-base text-stone-600 dark:text-stone-300 mt-2.5 leading-relaxed max-w-2xl">
-        Deploy your own personal, mobile-first instance of <strong>Plated</strong> using <strong>GitHub</strong>, <strong>Netlify</strong>, and <strong>Firebase</strong>—with live cross-device sync, a serverless URL recipe parser, and zero build tools to maintain.
+      <p class="mt-3 text-sm sm:text-base text-stone-600 dark:text-stone-300 leading-relaxed max-w-2xl">
+        Deploy your own private, mobile-first instance of <strong>Plated</strong> using <strong>GitHub</strong>, <strong>Netlify</strong>, and <strong>Firebase</strong>—with live cloud sync, URL recipe importing, a private sign-in wall with Demo Mode, and zero build tools or servers to maintain.
       </p>
 
       <!-- Quick Jump Links -->
-      <nav class="no-print flex flex-wrap gap-2 mt-5 pt-5 border-t border-stone-100 dark:border-darkBorder text-xs font-semibold">
-        <a href="#prerequisites" class="px-3 py-1.5 rounded-lg bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">Prerequisites</a>
-        <a href="#step-1" class="px-3 py-1.5 rounded-lg bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">1. Fork Repo</a>
-        <a href="#step-2" class="px-3 py-1.5 rounded-lg bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">2. Firebase</a>
-        <a href="#step-3" class="px-3 py-1.5 rounded-lg bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">3. Netlify</a>
-        <a href="#step-4" class="px-3 py-1.5 rounded-lg bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">4. Google Sign-In</a>
-        <a href="#step-5" class="px-3 py-1.5 rounded-lg bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">5. Verify</a>
-        <a href="#step-6" class="px-3 py-1.5 rounded-lg bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">6. iPhone Shortcut</a>
-        <a href="#troubleshooting" class="px-3 py-1.5 rounded-lg bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">Troubleshooting</a>
+      <nav aria-label="Guide sections" class="no-print mt-5 flex flex-wrap gap-2">
+        <a href="#prerequisites" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">Prerequisites</a>
+        <a href="#step-1" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">1. Fork Repo</a>
+        <a href="#step-2" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">2. Firebase &amp; Rules</a>
+        <a href="#step-3" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">3. Deploy to Netlify</a>
+        <a href="#step-4" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">4. Authorize Domain</a>
+        <a href="#step-5" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">5. Verify &amp; Demo</a>
+        <a href="#step-6" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">6. iPhone Shortcut</a>
+        <a href="#troubleshooting" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-parchment dark:bg-darkBg border border-stone-200 dark:border-darkBorder hover:border-terracotta transition-colors">Troubleshooting</a>
       </nav>
     </section>
 
     <!-- REPO STRUCTURE & PREREQUISITES -->
-    <section id="prerequisites" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-5 print-card">
-        <h2 class="font-serif text-lg font-bold mb-3">Prerequisites (All Free)</h2>
+    <section id="prerequisites" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-5 sm:p-6 print-card">
+        <h2 class="font-serif text-xl font-bold mb-3">Prerequisites (All Free)</h2>
         <ul class="space-y-2.5 text-sm text-stone-600 dark:text-stone-300">
-          <li class="flex gap-2.5"><span class="text-terracotta font-bold">•</span><span><strong>GitHub account</strong> — to fork and store your copy of the code.</span></li>
-          <li class="flex gap-2.5"><span class="text-terracotta font-bold">•</span><span><strong>Netlify account</strong> — free HTTPS hosting + serverless URL parser.</span></li>
-          <li class="flex gap-2.5"><span class="text-terracotta font-bold">•</span><span><strong>Firebase (Spark Plan)</strong> — free Realtime Database &amp; Auth (no credit card).</span></li>
-          <li class="flex gap-2.5"><span class="text-sage font-bold">•</span><span><strong>Scrape.do (Optional)</strong> — free 1,000 req/mo tier to bypass 403 blocks on strict recipe sites.</span></li>
+          <li class="flex items-start gap-2.5">
+            <span class="mt-1 w-2 h-2 rounded-full bg-terracotta shrink-0"></span>
+            <span><strong>GitHub account</strong> &mdash; to fork and store your own copy of the code.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="mt-1 w-2 h-2 rounded-full bg-terracotta shrink-0"></span>
+            <span><strong>Netlify account</strong> &mdash; for free HTTPS hosting and the serverless URL recipe parser.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="mt-1 w-2 h-2 rounded-full bg-terracotta shrink-0"></span>
+            <span><strong>Firebase account (Spark Plan)</strong> &mdash; free Realtime Database and Authentication (no credit card required).</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="mt-1 w-2 h-2 rounded-full bg-sage shrink-0"></span>
+            <span><strong>Scrape.do account</strong> <em>(optional, recommended)</em> &mdash; free tier (1,000 requests/mo, no credit card) so Plated can import from recipe sites that block cloud server IPs.</span>
+          </li>
         </ul>
       </div>
 
-      <div class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-5 print-card">
-        <h2 class="font-serif text-lg font-bold mb-3">Repository Structure</h2>
-        <pre class="text-xs font-mono bg-parchment dark:bg-darkBg p-3.5 rounded-xl border border-stone-200 dark:border-darkBorder overflow-x-auto leading-relaxed">Plated-Recipes/
-├── index.html          # Main mobile-first app
-├── INSTALL.md          # Markdown setup guide
-├── install.html        # This web guide
+      <div class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-5 sm:p-6 print-card">
+        <h2 class="font-serif text-xl font-bold mb-3">Repository Structure</h2>
+        <div class="relative">
+          <pre class="rounded-xl bg-espresso text-stone-100 p-4 text-xs leading-relaxed overflow-x-auto"><code>Plated-Recipes/
+├── index.html                   # Complete mobile-first web app
+├── install.html                 # This self-hosting guide
 └── netlify/
     └── functions/
-        └── parse-recipe.mjs  # /api/parse-recipe</pre>
+        └── parse-recipe.mjs     # Served at /api/parse-recipe</code></pre>
+        </div>
+        <p class="mt-3 text-xs text-stone-500 dark:text-stone-400">
+          Everything runs with zero build steps or npm packages. Push to GitHub and Netlify deploys automatically.
+        </p>
       </div>
     </section>
 
     <!-- STEP 1 -->
-    <section id="step-1" class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-6 space-y-3 print-card">
-      <div class="flex items-center gap-3">
-        <span class="w-8 h-8 rounded-full bg-terracotta text-white font-bold text-sm flex items-center justify-center shrink-0">1</span>
+    <section id="step-1" class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-6 print-card">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-8 h-8 rounded-xl bg-terracotta text-white font-bold text-sm flex items-center justify-center shrink-0">1</span>
         <h2 class="font-serif text-xl font-bold">Fork the Repository</h2>
       </div>
-      <ol class="list-decimal list-inside space-y-2 text-sm text-stone-600 dark:text-stone-300 pl-1">
+      <ol class="list-decimal list-inside space-y-2 text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
         <li>Click <strong>Fork</strong> in the top-right corner of the GitHub repository to create your own copy.</li>
-        <li><em>Optional:</em> Open <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs font-mono">index.html</code> directly in any browser to test Plated immediately in <strong>Local Mode</strong> (<code class="text-xs font-mono">localStorage</code>).</li>
+        <li><em>(Optional)</em> To preview Plated before configuring Firebase, open <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">index.html</code> directly in any browser—it runs immediately in <strong>Local Mode</strong> using <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">localStorage</code>.</li>
       </ol>
     </section>
 
     <!-- STEP 2 -->
-    <section id="step-2" class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-6 space-y-4 print-card">
+    <section id="step-2" class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-6 space-y-5 print-card">
       <div class="flex items-center gap-3">
-        <span class="w-8 h-8 rounded-full bg-terracotta text-white font-bold text-sm flex items-center justify-center shrink-0">2</span>
-        <h2 class="font-serif text-xl font-bold">Set Up Firebase (Database &amp; Login)</h2>
+        <span class="w-8 h-8 rounded-xl bg-terracotta text-white font-bold text-sm flex items-center justify-center shrink-0">2</span>
+        <h2 class="font-serif text-xl font-bold">Set Up Firebase (Cloud Database &amp; Login)</h2>
       </div>
 
-      <ol class="list-decimal list-inside space-y-2 text-sm text-stone-600 dark:text-stone-300 pl-1">
-        <li>Open <a href="https://console.firebase.google.com/" target="_blank" rel="noopener" class="text-terracotta font-semibold hover:underline">Firebase Console</a> and click <strong>Create a project</strong> (e.g., <code class="text-xs font-mono">plated-recipes</code>). It starts on the free Spark plan.</li>
-        <li>Go to <strong>Build → Realtime Database</strong> → <strong>Create Database</strong>, pick your region, and start in <strong>Locked mode</strong>.</li>
-        <li>Open the <strong>Rules</strong> tab and publish one of the rulesets below:</li>
+      <ol class="list-decimal list-inside space-y-1.5 text-sm text-stone-600 dark:text-stone-300">
+        <li>Go to the <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" class="text-terracotta font-semibold hover:underline">Firebase Console</a> and click <strong>Create a project</strong>.</li>
+        <li>Name it (e.g., <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">plated-recipes</code>), disable Google Analytics if preferred, and finish setup. It starts on the free <strong>Spark plan</strong>.</li>
       </ol>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div class="bg-parchment dark:bg-darkBg rounded-xl border border-stone-200 dark:border-darkBorder p-3.5">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-sage-dark dark:text-emerald-300">Option A: Public View / Auth Edit</span>
-            <button type="button" data-copy-target="rulesA" class="no-print text-[11px] font-bold text-terracotta hover:underline">Copy</button>
-          </div>
-          <pre id="rulesA" class="text-xs font-mono overflow-x-auto">{
-  "rules": {
-    ".read": true,
-    ".write": "auth != null"
-  }
-}</pre>
+      <!-- Realtime Database Rules -->
+      <div class="space-y-3 pt-2 border-t border-stone-100 dark:border-darkBorder">
+        <h3 class="font-serif text-lg font-bold">Enable Realtime Database &amp; Lock Down Rules</h3>
+        <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+          In the left sidebar, go to <strong>Build &rarr; Realtime Database</strong>, click <strong>Create Database</strong>, choose your region, and start in <strong>Locked mode</strong>. Then open the <strong>Rules</strong> tab and publish one of the rulesets below.
+        </p>
+
+        <div class="rounded-xl bg-terracotta-light/70 dark:bg-terracotta/15 border border-terracotta/25 p-3.5 text-xs text-espresso dark:text-stone-200 leading-relaxed">
+          <strong>Why database rules matter:</strong> Plated displays a Sign-In wall to guests so your imported recipes aren't shown publicly, but hiding them in the UI isn't enough if <code class="px-1 py-0.5 rounded bg-white/70 dark:bg-darkBg">.read</code> is set to <code class="px-1 py-0.5 rounded bg-white/70 dark:bg-darkBg">true</code>. Use the <strong>Email Whitelist</strong> below so Firebase blocks unauthorized reads at the server level.
         </div>
 
-        <div class="bg-parchment dark:bg-darkBg rounded-xl border border-stone-200 dark:border-darkBorder p-3.5">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-sage-dark dark:text-emerald-300">Option B: Fully Private</span>
-            <button type="button" data-copy-target="rulesB" class="no-print text-[11px] font-bold text-terracotta hover:underline">Copy</button>
+        <!-- Option A: Recommended -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-sage-dark dark:text-emerald-300">Option A &mdash; Owner / Household Email Whitelist (Recommended)</span>
           </div>
-          <pre id="rulesB" class="text-xs font-mono overflow-x-auto">{
+          <div class="relative">
+            <button type="button" data-copy-target="rules-whitelist" class="copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-stone-700 hover:bg-terracotta text-white text-[11px] font-semibold transition-colors">Copy</button>
+            <pre id="rules-whitelist" class="rounded-xl bg-espresso text-stone-100 p-4 pr-16 text-xs leading-relaxed overflow-x-auto"><code>{
+  "rules": {
+    ".read": "auth != null &amp;&amp; (auth.token.email === 'you@example.com' || auth.token.email === 'partner@example.com')",
+    ".write": "auth != null &amp;&amp; (auth.token.email === 'you@example.com' || auth.token.email === 'partner@example.com')"
+  }
+}</code></pre>
+          </div>
+          <p class="mt-1.5 text-xs text-stone-500 dark:text-stone-400">
+            Replace the example emails with your own (or remove the <code class="px-1 rounded bg-stone-100 dark:bg-darkBg">|| ...</code> clause for a single owner). Even if a stranger signs in with Google, Firebase rejects access to your recipes.
+          </p>
+        </div>
+
+        <!-- Option B: Any Signed-In User -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Option B &mdash; Any Signed-In User (Simpler)</span>
+          </div>
+          <div class="relative">
+            <button type="button" data-copy-target="rules-auth" class="copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-stone-700 hover:bg-terracotta text-white text-[11px] font-semibold transition-colors">Copy</button>
+            <pre id="rules-auth" class="rounded-xl bg-espresso text-stone-100 p-4 pr-16 text-xs leading-relaxed overflow-x-auto"><code>{
   "rules": {
     ".read": "auth != null",
     ".write": "auth != null"
   }
-}</pre>
+}</code></pre>
+          </div>
+          <p class="mt-1.5 text-xs text-stone-500 dark:text-stone-400">
+            <em>Note:</em> With Option B, anyone who clicks <strong>Sign in with Google</strong> or <strong>Create Account</strong> on your URL becomes authenticated and can view or edit your recipes.
+          </p>
         </div>
       </div>
 
-      <div class="space-y-2 text-sm text-stone-600 dark:text-stone-300 pt-1">
-        <h3 class="font-bold text-espresso dark:text-stone-100">Enable Authentication &amp; Copy Config</h3>
-        <ol class="list-decimal list-inside space-y-2 pl-1">
-          <li>Go to <strong>Build → Authentication → Get started</strong>. Under <strong>Sign-in method</strong>, enable <strong>Email/Password</strong> and <strong>Google</strong>, then click <strong>Save</strong>.</li>
-          <li>Click the gear icon next to <strong>Project Overview → Project settings</strong>, scroll to <strong>Your apps</strong>, click <strong>&lt;/&gt; (Web)</strong>, name it <code class="text-xs font-mono">Plated</code>, and register (skip Firebase Hosting).</li>
-          <li>Under <strong>SDK setup and configuration</strong>, select <strong>Config</strong> and copy the <code class="text-xs font-mono">firebaseConfig</code> values (confirm <code class="text-xs font-mono">databaseURL</code> is present; if not, copy it from <strong>Realtime Database → Data</strong>).</li>
-          <li>Paste those values into <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs font-mono">const FIREBASE_CONFIG = { ... }</code> inside <code class="text-xs font-mono">index.html</code> and commit to GitHub.</li>
+      <!-- Enable Authentication -->
+      <div class="space-y-2 pt-2 border-t border-stone-100 dark:border-darkBorder">
+        <h3 class="font-serif text-lg font-bold">Enable Authentication</h3>
+        <ol class="list-decimal list-inside space-y-1.5 text-sm text-stone-600 dark:text-stone-300">
+          <li>Go to <strong>Build &rarr; Authentication</strong> and click <strong>Get started</strong>.</li>
+          <li>Under <strong>Sign-in method</strong>, enable <strong>Email/Password</strong> and <strong>Google</strong>, then click <strong>Save</strong>.</li>
+        </ol>
+      </div>
+
+      <!-- Copy firebaseConfig -->
+      <div class="space-y-2 pt-2 border-t border-stone-100 dark:border-darkBorder">
+        <h3 class="font-serif text-lg font-bold">Copy Your <code class="text-base">FIREBASE_CONFIG</code> into <code class="text-base">index.html</code></h3>
+        <ol class="list-decimal list-inside space-y-1.5 text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+          <li>Click the gear icon next to <strong>Project Overview</strong> &rarr; <strong>Project settings</strong>.</li>
+          <li>Scroll to <strong>Your apps</strong>, click the <strong>&lt;/&gt; (Web)</strong> icon, give it a nickname (<code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">Plated</code>), and click <strong>Register app</strong> (skip Firebase Hosting).</li>
+          <li>Under <strong>SDK setup and configuration</strong>, select <strong>Config</strong> and copy the <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">firebaseConfig</code> object. Make sure a <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">databaseURL</code> line (ending in <code class="px-1 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">.firebaseio.com</code> or <code class="px-1 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">.firebasedatabase.app</code>) is included—if not, copy it from the top of <strong>Build &rarr; Realtime Database &rarr; Data</strong>.</li>
+          <li>Open <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">index.html</code> in your forked GitHub repo, paste your values into <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">const FIREBASE_CONFIG = { ... }</code>, and commit the change.</li>
         </ol>
       </div>
     </section>
 
     <!-- STEP 3 -->
-    <section id="step-3" class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-6 space-y-4 print-card">
+    <section id="step-3" class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-6 space-y-5 print-card">
       <div class="flex items-center gap-3">
-        <span class="w-8 h-8 rounded-full bg-terracotta text-white font-bold text-sm flex items-center justify-center shrink-0">3</span>
+        <span class="w-8 h-8 rounded-xl bg-terracotta text-white font-bold text-sm flex items-center justify-center shrink-0">3</span>
         <h2 class="font-serif text-xl font-bold">Deploy to Netlify</h2>
       </div>
 
-      <ol class="list-decimal list-inside space-y-2 text-sm text-stone-600 dark:text-stone-300 pl-1">
-        <li>Log in to <a href="https://app.netlify.com/" target="_blank" rel="noopener" class="text-terracotta font-semibold hover:underline">Netlify</a> and click <strong>Add new project → Import an existing project → GitHub</strong>.</li>
-        <li>Select your forked Plated repo. Leave <strong>Base directory</strong> and <strong>Build command</strong> blank, set <strong>Publish directory</strong> to <code class="text-xs font-mono">.</code> (or blank), and click <strong>Deploy</strong>.</li>
+      <ol class="list-decimal list-inside space-y-1.5 text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+        <li>Log in to <a href="https://app.netlify.com/" target="_blank" rel="noopener noreferrer" class="text-terracotta font-semibold hover:underline">Netlify</a> and click <strong>Add new project &rarr; Import an existing project &rarr; GitHub</strong>.</li>
+        <li>Select your forked <strong>Plated</strong> repository.</li>
+        <li>Leave <strong>Base directory</strong> and <strong>Build command</strong> blank, set <strong>Publish directory</strong> to <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">.</code> (or blank), and click <strong>Deploy</strong>.</li>
       </ol>
 
-      <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 rounded-xl p-4 text-xs sm:text-sm text-amber-900 dark:text-amber-200 space-y-1.5">
-        <p class="font-bold">Important: Whitelist index.html from Netlify's Secrets Scanner</p>
-        <p>Your first deploy may fail with <strong>Exposed secrets detected</strong>. This is a false positive for Firebase's public Web <code class="font-mono">apiKey</code>. In Netlify, go to <strong>Project configuration → Environment variables</strong> and add:</p>
-        <p class="font-mono text-xs bg-white/80 dark:bg-darkBg/80 px-2.5 py-1.5 rounded-lg inline-block mt-1">SECRETS_SCAN_OMIT_PATHS = index.html</p>
+      <div class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 p-4 space-y-2 text-sm text-amber-950 dark:text-amber-100">
+        <h3 class="font-bold text-sm">Important: Whitelist <code class="text-xs">index.html</code> from Netlify's Secrets Scanner</h3>
+        <p class="text-xs leading-relaxed">
+          Your first deploy may fail with <strong>Exposed secrets detected</strong>. This is a known false positive: Netlify flags Firebase's public Web <code class="px-1 rounded bg-white/70 dark:bg-darkBg">apiKey</code> (<code class="px-1 rounded bg-white/70 dark:bg-darkBg">AIza...</code>), which is designed to be public in browser code (your actual security comes from Firebase Database Rules and Authorized Domains).
+        </p>
+        <ol class="list-decimal list-inside space-y-1 text-xs">
+          <li>In Netlify, go to <strong>Project configuration &rarr; Environment variables &rarr; Add a variable</strong>.</li>
+          <li>Set <strong>Key</strong> to <code class="px-1 py-0.5 rounded bg-white/70 dark:bg-darkBg font-semibold">SECRETS_SCAN_OMIT_PATHS</code> and <strong>Value</strong> to <code class="px-1 py-0.5 rounded bg-white/70 dark:bg-darkBg font-semibold">index.html</code>, then save.</li>
+          <li><em>(Optional)</em> If GitHub emails a secret scanning alert for <code class="px-1 rounded bg-white/70 dark:bg-darkBg">index.html</code>, open <strong>Security &rarr; Secret scanning alerts</strong> and close it as <strong>Won't fix</strong>.</li>
+        </ol>
       </div>
 
-      <div class="bg-sage-light/60 dark:bg-sage/15 border border-sage/20 rounded-xl p-4 text-xs sm:text-sm text-stone-700 dark:text-stone-200 space-y-1.5">
-        <p class="font-bold text-sage-dark dark:text-emerald-300">Recommended: Add a Free Scrape.do Token for Blocked Sites (HTTP 403)</p>
-        <p>Many large recipe sites block cloud server IPs. Sign up for a free token at <a href="https://scrape.do/" target="_blank" rel="noopener" class="text-terracotta font-semibold hover:underline">scrape.do</a> (1,000 free requests/month), add it in Netlify <strong>Environment variables</strong> with <strong>Functions</strong> scope enabled, then trigger a new deploy:</p>
-        <p class="font-mono text-xs bg-white/80 dark:bg-darkBg/80 px-2.5 py-1.5 rounded-lg inline-block mt-1">SCRAPE_DO_TOKEN = your_token_here</p>
+      <div class="space-y-2 pt-2 border-t border-stone-100 dark:border-darkBorder">
+        <h3 class="font-serif text-lg font-bold">Optional (Recommended): Add a Free Proxy Token for Blocked Recipe Sites</h3>
+        <p class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+          Many major recipe sites use firewalls that block cloud server IPs (<code class="px-1 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">HTTP 403</code>). Plated tries a direct fetch first and only falls back to Scrape.do when blocked.
+        </p>
+        <ol class="list-decimal list-inside space-y-1.5 text-sm text-stone-600 dark:text-stone-300">
+          <li>Create a free account at <a href="https://scrape.do/" target="_blank" rel="noopener noreferrer" class="text-terracotta font-semibold hover:underline">scrape.do</a> and copy your API token.</li>
+          <li>In Netlify, go to <strong>Project configuration &rarr; Environment variables &rarr; Add a variable</strong>.</li>
+          <li>Set <strong>Key</strong> to <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs font-semibold">SCRAPE_DO_TOKEN</code> and <strong>Value</strong> to your token.</li>
+          <li>Make sure <strong>All scopes</strong> (or at least <strong>Functions</strong>) is checked, save, and trigger a fresh deploy via <strong>Deploys &rarr; Trigger deploy &rarr; Deploy site</strong>.</li>
+        </ol>
       </div>
     </section>
 
     <!-- STEP 4 -->
     <section id="step-4" class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-6 space-y-3 print-card">
       <div class="flex items-center gap-3">
-        <span class="w-8 h-8 rounded-full bg-terracotta text-white font-bold text-sm flex items-center justify-center shrink-0">4</span>
+        <span class="w-8 h-8 rounded-xl bg-terracotta text-white font-bold text-sm flex items-center justify-center shrink-0">4</span>
         <h2 class="font-serif text-xl font-bold">Authorize Your Domain for Google Sign-In</h2>
       </div>
       <p class="text-sm text-stone-600 dark:text-stone-300">
-        Without this step, tapping <strong>Sign in with Google</strong> will return <code class="text-xs font-mono">auth/unauthorized-domain</code>.
+        Without this step, tapping <strong>Sign in with Google</strong> will display <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs text-red-600 dark:text-red-400">Firebase: Error (auth/unauthorized-domain)</code>.
       </p>
-      <ol class="list-decimal list-inside space-y-2 text-sm text-stone-600 dark:text-stone-300 pl-1">
-        <li>In Firebase Console, open <strong>Authentication → Settings → Authorized domains</strong>.</li>
-        <li>Click <strong>Add domain</strong> and enter your bare Netlify domain (e.g., <code class="text-xs font-mono">your-plated-site.netlify.app</code> — no <code class="text-xs font-mono">https://</code> or trailing slash).</li>
+      <ol class="list-decimal list-inside space-y-1.5 text-sm text-stone-600 dark:text-stone-300">
+        <li>Open <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" class="text-terracotta font-semibold hover:underline">Firebase Console</a> &rarr; <strong>Authentication &rarr; Settings &rarr; Authorized domains</strong>.</li>
+        <li>Click <strong>Add domain</strong> and enter your bare Netlify domain (e.g., <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">your-plated-site.netlify.app</code> &mdash; do <strong>not</strong> include <code class="px-1 rounded bg-stone-100 dark:bg-darkBg text-xs">https://</code> or a trailing slash).</li>
+        <li>If you connect a custom domain later, add that domain here as well.</li>
       </ol>
     </section>
 
     <!-- STEP 5 -->
-    <section id="step-5" class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-6 space-y-3 print-card">
+    <section id="step-5" class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-6 space-y-4 print-card">
       <div class="flex items-center gap-3">
-        <span class="w-8 h-8 rounded-full bg-terracotta text-white font-bold text-sm flex items-center justify-center shrink-0">5</span>
+        <span class="w-8 h-8 rounded-xl bg-terracotta text-white font-bold text-sm flex items-center justify-center shrink-0">5</span>
         <h2 class="font-serif text-xl font-bold">Verify Your Installation</h2>
       </div>
-      <ol class="list-decimal list-inside space-y-2.5 text-sm text-stone-600 dark:text-stone-300 pl-1">
-        <li>
-          <strong>Test the URL Parser:</strong> Open this URL in your browser (using your Netlify subdomain):
-          <pre class="mt-2 text-xs font-mono bg-parchment dark:bg-darkBg p-3 rounded-xl border border-stone-200 dark:border-darkBorder overflow-x-auto">https://your-plated-site.netlify.app/api/parse-recipe?url=https://www.allrecipes.com/air-fryer-sweet-potato-chips-recipe-7510177</pre>
-        </li>
-        <li><strong>Test Cloud Sync:</strong> Open your live Plated site, tap <strong>Sign In</strong>, and log in with Google or Email. The status pill next to the logo should switch to green (<strong>Cloud Synced</strong>).</li>
-      </ol>
+
+      <div class="space-y-3 text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+        <div>
+          <p class="font-semibold text-espresso dark:text-stone-100 mb-1">1. Guest &amp; Demo Flow (First Load)</p>
+          <p>
+            Opening your live URL while signed out immediately displays the <strong>Sign In</strong> modal to keep your imported recipes private. Visitors can tap <strong>See Demo (Starter Recipes)</strong> to preview Plated using the 4 built-in starter recipes—changes in Demo Mode stay temporary in memory and never touch your cloud database. Signing in switches directly to your private library.
+          </p>
+        </div>
+
+        <div>
+          <p class="font-semibold text-espresso dark:text-stone-100 mb-1">2. Test Cloud Sync</p>
+          <p>
+            Sign in with Google or Email using a whitelisted account. The status pill next to the Plated logo should switch to green (<strong>Cloud Synced</strong>).
+          </p>
+        </div>
+
+        <div>
+          <p class="font-semibold text-espresso dark:text-stone-100 mb-1.5">3. Test the Serverless URL Parser</p>
+          <p class="mb-2">Open this link in your browser (replacing <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">your-plated-site</code> with your Netlify subdomain):</p>
+          <div class="relative">
+            <button type="button" data-copy-target="verify-url" class="copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-stone-700 hover:bg-terracotta text-white text-[11px] font-semibold transition-colors">Copy</button>
+            <pre id="verify-url" class="rounded-xl bg-espresso text-stone-100 p-4 pr-16 text-xs overflow-x-auto"><code>https://your-plated-site.netlify.app/api/parse-recipe?url=https://www.allrecipes.com/air-fryer-sweet-potato-chips-recipe-7510177</code></pre>
+          </div>
+          <p class="mt-2 text-xs text-stone-500 dark:text-stone-400">
+            You should see a JSON response containing <code class="px-1 rounded bg-stone-100 dark:bg-darkBg">title</code>, <code class="px-1 rounded bg-stone-100 dark:bg-darkBg">prepTime</code>, <code class="px-1 rounded bg-stone-100 dark:bg-darkBg">cookTime</code>, <code class="px-1 rounded bg-stone-100 dark:bg-darkBg">ingredients</code>, and <code class="px-1 rounded bg-stone-100 dark:bg-darkBg">instructions</code>.
+          </p>
+        </div>
+      </div>
     </section>
 
     <!-- STEP 6 -->
     <section id="step-6" class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-6 space-y-3 print-card">
       <div class="flex items-center gap-3">
-        <span class="w-8 h-8 rounded-full bg-sage text-white font-bold text-sm flex items-center justify-center shrink-0">6</span>
-        <h2 class="font-serif text-xl font-bold">Optional: iPhone "Save to Plated" Share Sheet Shortcut</h2>
+        <span class="w-8 h-8 rounded-xl bg-sage text-white font-bold text-sm flex items-center justify-center shrink-0">6</span>
+        <div>
+          <h2 class="font-serif text-xl font-bold leading-tight">iPhone "Save to Plated" Share Sheet Shortcut</h2>
+          <span class="text-xs font-semibold text-sage dark:text-emerald-300">Optional &bull; Two-Tap Imports from Safari &amp; Social Apps</span>
+        </div>
       </div>
+
       <p class="text-sm text-stone-600 dark:text-stone-300">
-        Send recipes straight from Safari or Chrome into Plated in two taps using Apple Shortcuts:
+        Plated listens for <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">?import=&lt;encoded-url&gt;</code> on load, letting you send any recipe webpage straight into the Import modal.
       </p>
-      <ol class="list-decimal list-inside space-y-2 text-sm text-stone-600 dark:text-stone-300 pl-1">
-        <li>Open the <strong>Shortcuts</strong> app on your iPhone, tap <strong>+</strong>, and name it <strong>Save to Plated</strong>.</li>
-        <li>Tap the <strong>(i)</strong> info icon at the bottom, enable <strong>Show in Share Sheet</strong>, and tap <strong>Done</strong>.</li>
+
+      <ol class="list-decimal list-inside space-y-2 text-sm text-stone-600 dark:text-stone-300 leading-relaxed">
+        <li>Open the Apple <strong>Shortcuts</strong> app on your iPhone and tap <strong>+</strong> to create a new shortcut.</li>
+        <li>Name it <strong>Save to Plated</strong>.</li>
+        <li>Tap the <strong>(i)</strong> info icon at the bottom, turn on <strong>Show in Share Sheet</strong>, and tap <strong>Done</strong>.</li>
         <li>At the top of the editor, tap <strong>Any</strong> in <em>"Receive Any input from Share Sheet"</em>, tap <strong>Clear</strong>, and select only <strong>URLs</strong>.</li>
         <li>Add these <strong>3 actions</strong> in exact order:
-          <ul class="list-disc list-inside pl-5 mt-1.5 space-y-1.5">
-            <li><strong>URL Encode:</strong> Set to <code class="text-xs font-mono">Encode Shortcut Input</code>.</li>
-            <li><strong>Text</strong> <em>(use Text, not URL, so iOS doesn't encode <code class="text-xs font-mono">?</code> as <code class="text-xs font-mono">%3F</code>)</em>: Type <code class="text-xs font-mono">https://your-plated-site.netlify.app/?import=</code> followed immediately by the <strong>URL Encoded Text</strong> variable.</li>
+          <ul class="list-disc list-inside ml-5 mt-1.5 space-y-1.5">
+            <li><strong>URL Encode:</strong> Set to <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">Encode Shortcut Input</code>.</li>
+            <li><strong>Text</strong> <em>(use <strong>Text</strong>, not <strong>URL</strong>, so iOS doesn't convert <code class="px-1 rounded bg-stone-100 dark:bg-darkBg text-xs">?</code> into <code class="px-1 rounded bg-stone-100 dark:bg-darkBg text-xs">%3F</code>)</em>: Type <code class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">https://your-plated-site.netlify.app/?import=</code> and immediately insert the <strong>URL Encoded Text</strong> variable right after <code class="px-1 rounded bg-stone-100 dark:bg-darkBg text-xs">=</code>.</li>
             <li><strong>Open URLs:</strong> Confirm it opens <strong>Text</strong> from the previous step.</li>
           </ul>
         </li>
+        <li>Tap <strong>Done</strong>. On any recipe page in Safari, tap <strong>Share &rarr; Save to Plated</strong> to auto-open and fetch the recipe.</li>
       </ol>
     </section>
 
@@ -286,81 +393,94 @@
     <section id="troubleshooting" class="bg-white dark:bg-darkCard rounded-2xl border border-stone-200 dark:border-darkBorder p-6 space-y-4 print-card">
       <h2 class="font-serif text-xl font-bold">Troubleshooting</h2>
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+        <table class="w-full text-left border-collapse text-sm">
           <thead>
-            <tr class="border-b border-stone-200 dark:border-darkBorder text-stone-500 dark:text-stone-400">
+            <tr class="border-b border-stone-200 dark:border-darkBorder text-xs uppercase tracking-wider text-stone-500 dark:text-stone-400">
               <th class="py-2.5 pr-4 font-bold">Issue</th>
               <th class="py-2.5 font-bold">Cause &amp; Fix</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-stone-100 dark:divide-darkBorder text-stone-600 dark:text-stone-300">
             <tr>
-              <td class="py-3 pr-4 font-semibold text-espresso dark:text-stone-100 align-top">Deploy failed: Exposed secrets</td>
-              <td class="py-3">Add <code class="font-mono text-xs">SECRETS_SCAN_OMIT_PATHS</code> = <code class="font-mono text-xs">index.html</code> in Netlify Environment variables and trigger a new deploy.</td>
+              <td class="py-3 pr-4 font-semibold text-espresso dark:text-stone-100 align-top">Deploy failed: Exposed secrets detected</td>
+              <td class="py-3 align-top">Add <code class="px-1 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">SECRETS_SCAN_OMIT_PATHS</code> = <code class="px-1 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">index.html</code> in Netlify <strong>Environment variables</strong> and trigger a new deploy.</td>
             </tr>
             <tr>
-              <td class="py-3 pr-4 font-semibold text-espresso dark:text-stone-100 align-top">404 on /api/parse-recipe</td>
-              <td class="py-3">Verify the file path in GitHub is lowercase (<code class="font-mono text-xs">netlify/functions/parse-recipe.mjs</code>) and your latest Netlify deploy is <strong>Published</strong>.</td>
+              <td class="py-3 pr-4 font-semibold text-espresso dark:text-stone-100 align-top">404 Page Not Found on <code class="text-xs">/api/parse-recipe</code></td>
+              <td class="py-3 align-top">Verify the path in GitHub is all lowercase (<code class="px-1 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">netlify/functions/parse-recipe.mjs</code>) and that your latest Netlify deploy shows <strong>Published</strong>.</td>
             </tr>
             <tr>
-              <td class="py-3 pr-4 font-semibold text-espresso dark:text-stone-100 align-top">HTTP 403 when importing URL</td>
-              <td class="py-3">The recipe site blocks cloud IPs. Add <code class="font-mono text-xs">SCRAPE_DO_TOKEN</code> in Netlify Environment variables (with <strong>Functions</strong> scope) and redeploy, or use <strong>Paste Text / HTML</strong>.</td>
+              <td class="py-3 pr-4 font-semibold text-espresso dark:text-stone-100 align-top">HTTP 403 when importing a recipe URL</td>
+              <td class="py-3 align-top">The target site blocks cloud server IPs. Add <code class="px-1 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">SCRAPE_DO_TOKEN</code> in Netlify <strong>Environment variables</strong> (with <strong>Functions</strong> scope enabled) and redeploy, or use Plated's <strong>Paste Text / HTML</strong> tab.</td>
             </tr>
             <tr>
-              <td class="py-3 pr-4 font-semibold text-espresso dark:text-stone-100 align-top">auth/unauthorized-domain</td>
-              <td class="py-3">Add your bare Netlify domain (<code class="font-mono text-xs">your-site.netlify.app</code>) in Firebase Console → <strong>Authentication → Settings → Authorized domains</strong>.</td>
+              <td class="py-3 pr-4 font-semibold text-espresso dark:text-stone-100 align-top"><code class="text-xs">auth/unauthorized-domain</code> on Google Sign-In</td>
+              <td class="py-3 align-top">Add your bare Netlify domain (<code class="px-1 py-0.5 rounded bg-stone-100 dark:bg-darkBg text-xs">your-site.netlify.app</code>) under <strong>Firebase Console &rarr; Authentication &rarr; Settings &rarr; Authorized domains</strong>.</td>
             </tr>
             <tr>
-              <td class="py-3 pr-4 font-semibold text-espresso dark:text-stone-100 align-top">Shortcut turns ? into %3F</td>
-              <td class="py-3">Use a <strong>Text</strong> action instead of a <strong>URL</strong> action in Apple Shortcuts before <strong>Open URLs</strong>.</td>
+              <td class="py-3 pr-4 font-semibold text-espresso dark:text-stone-100 align-top">"This account is not authorized to view this library."</td>
+              <td class="py-3 align-top">You are signed in with an email that isn't listed in your Firebase Realtime Database rules. Add your email address to the whitelist in <strong>Firebase Console &rarr; Realtime Database &rarr; Rules</strong> and click <strong>Publish</strong>.</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold text-espresso dark:text-stone-100 align-top">iPhone Shortcut opens <code class="text-xs">?</code> as <code class="text-xs">%3Fimport=</code></td>
+              <td class="py-3 align-top">Replace the <strong>URL</strong> action in Apple Shortcuts with a <strong>Text</strong> action so iOS doesn't double-encode the question mark.</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <footer class="text-center text-xs text-stone-400 pt-2">
-      Plated — Personal Mobile Recipe Book • Self-Hosting Documentation
+    <footer class="text-center text-xs text-stone-400 dark:text-stone-500 pt-2 pb-6">
+      Plated Self-Hosting Guide &bull; Built for GitHub, Netlify &amp; Firebase
     </footer>
+
   </main>
 
   <script>
-    (() => {
-      const THEME_KEY = 'plated_theme_v1';
-      const sun = document.getElementById('sunIcon');
-      const moon = document.getElementById('moonIcon');
+    // Sync Light/Dark theme with Plated's localStorage key
+    const THEME_KEY = 'plated_theme_v1';
+    const sunIcon = document.getElementById('sunIcon');
+    const moonIcon = document.getElementById('moonIcon');
 
-      function applyTheme(isDark) {
-        document.documentElement.classList.toggle('dark', isDark);
-        sun.classList.toggle('hidden', !isDark);
-        moon.classList.toggle('hidden', isDark);
-        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-      }
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      sunIcon.classList.toggle('hidden', !isDark);
+      moonIcon.classList.toggle('hidden', isDark);
+      try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
+    }
 
-      const saved = localStorage.getItem(THEME_KEY);
+    (function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
       applyTheme(saved ? saved === 'dark' : prefersDark);
-
-      document.getElementById('themeToggleBtn').addEventListener('click', () => {
-        applyTheme(!document.documentElement.classList.contains('dark'));
-      });
-
-      const printBtn = document.getElementById('printBtn');
-      if (printBtn) printBtn.addEventListener('click', () => window.print());
-
-      document.querySelectorAll('[data-copy-target]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const el = document.getElementById(btn.dataset.copyTarget);
-          if (!el) return;
-          try {
-            await navigator.clipboard.writeText(el.textContent);
-            const orig = btn.textContent;
-            btn.textContent = 'Copied!';
-            setTimeout(() => { btn.textContent = orig; }, 1400);
-          } catch (_) {}
-        });
-      });
     })();
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      applyTheme(!document.documentElement.classList.contains('dark'));
+    });
+
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    // One-click copy buttons
+    document.querySelectorAll('[data-copy-target]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const el = document.getElementById(btn.dataset.copyTarget);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.innerText.trim());
+          const orig = btn.textContent;
+          btn.textContent = 'Copied!';
+          btn.classList.add('bg-sage');
+          btn.classList.remove('bg-stone-700');
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('bg-sage');
+            btn.classList.add('bg-stone-700');
+          }, 1500);
+        } catch (_) {}
+      });
+    });
   </script>
 </body>
 </html>
