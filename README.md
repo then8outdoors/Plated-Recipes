@@ -150,7 +150,7 @@ Plated listens for `?import=<encoded-url>` on load, letting you send any recipe 
 | Issue | Cause & Fix |
 | :--- | :--- |
 | **Deploy failed: Exposed secrets detected** | Add `SECRETS_SCAN_OMIT_PATHS` = `index.html` in Netlify **Environment variables** and trigger a new deploy. |
-| **This account is not authorized to view this library. | You are signed in with an email that isn't listed in your Firebase Realtime Database rules. Add your email address to the whitelist in **Firebase Console** → **Realtime Database** → **Rules** and click **Publish**.
+| **This account is not authorized to view this library.** | You are signed in with an email that isn't listed in your Firebase Realtime Database rules. Add your email address to the whitelist in **Firebase Console** → **Realtime Database** → **Rules** and click **Publish**.
 | **`404 Page Not Found` on `/api/parse-recipe`** | Verify the file path in GitHub is all lowercase (`netlify/functions/parse-recipe.mjs`) and that your latest Netlify deploy shows **Published**. |
 | **`HTTP 403` when importing a recipe URL** | The target site blocks cloud server IPs. Add `SCRAPE_DO_TOKEN` in Netlify **Environment variables** (with **Functions** scope enabled) and redeploy, or use Plated's **Paste Text / HTML** tab. |
 | **`auth/unauthorized-domain` on Google Sign-In** | Add your bare Netlify domain (`your-site.netlify.app`) under **Firebase Console → Authentication → Settings → Authorized domains**. |
