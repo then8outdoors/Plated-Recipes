@@ -8,6 +8,33 @@ const CORS_HEADERS = {
   "Content-Type": "application/json; charset=utf-8"
 };
 
+const HEADER_PROFILES = [
+  {
+    "User-Agent":
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    Accept:
+      "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Cache-Control": "no-cache",
+    Pragma: "no-cache",
+    "Sec-Ch-Ua": '"Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"',
+    "Sec-Ch-Ua-Mobile": "?0",
+    "Sec-Ch-Ua-Platform": '"macOS"',
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+    "Upgrade-Insecure-Requests": "1"
+  },
+  {
+    "User-Agent":
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+    Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    Referer: "https://www.google.com/"
+  }
+];
+
 function decodeEntities(str) {
   if (!str) return "";
   return String(str)
@@ -120,6 +147,17 @@ function parseServings(raw) {
   return num ? Number(num[0]) : 4;
 }
 
+async function fetchWithFallback(url) {
+  let lastStatus = 502;
+  for (const headers of HEADER_PROFILES) {
+    const res = await fetch(url, { redirect: "follow", headers });
+    if (res.ok) return { ok: true, html: await res.text() };
+    lastStatus = res.status;
+    if (res.status !== 403 && res.status !== 429) break;
+  }
+  return { ok: false, status: lastStatus };
+}
+
 export default async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -141,7 +179,7 @@ export default async (req) => {
     if (!["http:", "https:"].includes(parsedUrl.protocol)) {
       throw new Error("Only http and https URLs are supported.");
     }
-  } catch (err) {
+  } catch {
     return new Response(JSON.stringify({ error: "Invalid URL provided." }), {
       status: 400,
       headers: CORS_HEADERS
@@ -149,24 +187,21 @@ export default async (req) => {
   }
 
   try {
-    const response = await fetch(parsedUrl.toString(), {
-      redirect: "follow",
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9"
-      }
-    });
+    const fetched = await fetchWithFallback(parsedUrl.toString());
 
-    if (!response.ok) {
+    if (!fetched.ok) {
       return new Response(
-        JSON.stringify({ error: `Target site returned HTTP ${response.status}` }),
+        JSON.stringify({
+          error:
+            fetched.status === 403
+              ? "This website blocks automated imports (HTTP 403). Copy the recipe text and use the Paste Text tab instead."
+              : `Target site returned HTTP ${fetched.status}`
+        }),
         { status: 502, headers: CORS_HEADERS }
       );
     }
 
-    const html = await response.text();
+    const html = fetched.html;
     const jsonLdMatches = [
       ...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)
     ];
@@ -174,8 +209,7 @@ export default async (req) => {
     let recipeNode = null;
     for (const match of jsonLdMatches) {
       try {
-        const cleaned = match[1].trim();
-        const parsed = JSON.parse(cleaned);
+        const parsed = JSON.parse(match[1].trim());
         recipeNode = findRecipeNode(parsed);
         if (recipeNode) break;
       } catch {
@@ -224,26 +258,24 @@ export default async (req) => {
       ? recipeNode.recipeCategory[0]
       : recipeNode.recipeCategory || "";
 
-    const result = {
-      parsedFrom: "json-ld",
-      title: decodeEntities(recipeNode.name) || titleFallback,
-      description: decodeEntities(recipeNode.description) || descFallback,
-      image: extractImage(recipeNode.image) || imageFallback,
-      prepTime: formatDuration(recipeNode.prepTime),
-      cookTime: formatDuration(recipeNode.cookTime),
-      totalTime: formatDuration(recipeNode.totalTime),
-      servings: parseServings(recipeNode.recipeYield),
-      category: decodeEntities(rawCat) || "Dinner",
-      ingredients,
-      instructions,
-      steps: instructions,
-      sourceUrl: parsedUrl.toString()
-    };
-
-    return new Response(JSON.stringify(result), {
-      status: 200,
-      headers: CORS_HEADERS
-    });
+    return new Response(
+      JSON.stringify({
+        parsedFrom: "json-ld",
+        title: decodeEntities(recipeNode.name) || titleFallback,
+        description: decodeEntities(recipeNode.description) || descFallback,
+        image: extractImage(recipeNode.image) || imageFallback,
+        prepTime: formatDuration(recipeNode.prepTime),
+        cookTime: formatDuration(recipeNode.cookTime),
+        totalTime: formatDuration(recipeNode.totalTime),
+        servings: parseServings(recipeNode.recipeYield),
+        category: decodeEntities(rawCat) || "Dinner",
+        ingredients,
+        instructions,
+        steps: instructions,
+        sourceUrl: parsedUrl.toString()
+      }),
+      { status: 200, headers: CORS_HEADERS }
+    );
   } catch (err) {
     return new Response(
       JSON.stringify({ error: `Failed to fetch or parse URL: ${err.message}` }),
