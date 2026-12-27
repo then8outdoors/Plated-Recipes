@@ -1049,18 +1049,33 @@
     // =========================================================================
     // SCHEMA.ORG JSON-LD, OPENGRAPH & TEXT RECIPE PARSER
     // =========================================================================
-    function isoToMinutes(iso) {
-      if (!iso) return '';
-      if (typeof iso === 'number') return iso;
-      const s = String(iso).trim().toUpperCase();
-      if (!s.startsWith('P')) {
-        const m = s.match(/\d+/);
-        return m ? parseInt(m[0], 10) : '';
+        function isoToMinutes(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (typeof val === 'number') return val > 0 ? val : '';
+      const s = String(val).trim();
+      if (!s) return '';
+
+      // 1. ISO-8601 durations (PT20M, PT1H15M, P0Y0M0DT0H20M0S)
+      if (/^P/i.test(s)) {
+        const m = s.match(/^P(?:\d+Y)?(?:\d+M)?(?:\d+W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i);
+        if (m) {
+          const total = (parseInt(m[1] || '0', 10) * 1440) + (parseInt(m[2] || '0', 10) * 60) + parseInt(m[3] || '0', 10);
+          return total > 0 ? total : '';
+        }
       }
-      const match = s.match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/);
-      if (!match) return '';
-      const total = (parseInt(match[1] || '0', 10) * 1440) + (parseInt(match[2] || '0', 10) * 60) + parseInt(match[3] || '0', 10);
-      return total > 0 ? total : '';
+
+      // 2. Human-readable durations ("20 min", "1 hr 15 min", "2 hrs")
+      const days = s.match(/(\d+)\s*(?:d|days?)\b/i);
+      const hrs = s.match(/(\d+)\s*(?:h|hrs?|hours?)\b/i);
+      const mins = s.match(/(\d+)\s*(?:m|mins?|minutes?)\b/i);
+      if (days || hrs || mins) {
+        const total = (parseInt(days?.[1] || '0', 10) * 1440) + (parseInt(hrs?.[1] || '0', 10) * 60) + parseInt(mins?.[1] || '0', 10);
+        return total > 0 ? total : '';
+      }
+
+      // 3. Bare number fallback
+      const num = s.match(/\d+/);
+      return num ? parseInt(num[0], 10) : '';
     }
 
     function extractImg(f) {
@@ -1207,7 +1222,18 @@
           const ct = res.headers.get('content-type') || '';
           if (ep.isApi && ct.includes('application/json')) {
             const json = await res.json();
-            if (json && json.title) return { ...json, sourceUrl: url, method: 'Netlify Function' };
+            if (json && json.title) {
+              const prepMin = isoToMinutes(json.prepMin ?? json.prepTime);
+              const cookMin = isoToMinutes(json.cookMin ?? json.cookTime) || (!prepMin ? isoToMinutes(json.totalTime) : '');
+              return {
+                ...json,
+                prepMin,
+                cookMin,
+                category: mapCategory(json.category),
+                sourceUrl: url,
+                method: 'Netlify Function'
+              };
+            }
           }
           const html = await res.text();
           if (html && html.length > 200) {
@@ -1678,10 +1704,10 @@
     function populateForm(data, showBanner = true) {
       $('formRecipeId').value = data.id || '';
       $('formTitle').value = data.title || '';
-      $('formCategory').value = data.category || 'Dinner';
+      $('formCategory').value = mapCategory(data.category);
       $('formServings').value = data.servings || 4;
-      $('formPrepMin').value = data.prepMin || '';
-      $('formCookMin').value = data.cookMin || '';
+      $('formPrepMin').value = data.prepMin || isoToMinutes(data.prepTime) || '';
+      $('formCookMin').value = data.cookMin || isoToMinutes(data.cookTime) || '';
       $('formImageUrl').value = data.image || '';
       updatePhotoPreview(data.image || '');
       $('formSourceUrl').value = data.sourceUrl || '';
