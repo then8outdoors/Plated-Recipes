@@ -41,6 +41,44 @@
         }
       }
     };
+    // Auto-import recipe when launched via iPhone Share Sheet (?import=...)
+  window.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedUrl = params.get("import");
+    if (!sharedUrl) return;
+  
+    // Clean the address bar so refreshing doesn't re-trigger the import
+    window.history.replaceState({}, "", window.location.pathname);
+  
+    setTimeout(() => {
+      // 1. Open the "+ Add" modal/view if it isn't already visible
+      const addBtn = [...document.querySelectorAll("button, [role='button']")]
+        .find((el) => /\badd\b/i.test(el.textContent) && !/grocery|ingredient|step/i.test(el.textContent));
+      if (addBtn) addBtn.click();
+  
+      // 2. Make sure the "Import URL" tab is active
+      setTimeout(() => {
+        const urlTab = [...document.querySelectorAll("button, [role='tab']")]
+          .find((el) => /import\s*url/i.test(el.textContent));
+        if (urlTab) urlTab.click();
+  
+        // 3. Fill the URL field and trigger the Import button
+        setTimeout(() => {
+          const urlInput =
+            document.querySelector('input[type="url"]') ||
+            document.querySelector('input[placeholder*="http" i], input[placeholder*="url" i]');
+          if (!urlInput) return;
+  
+          urlInput.value = sharedUrl;
+          urlInput.dispatchEvent(new Event("input", { bubbles: true }));
+  
+          const importBtn = [...document.querySelectorAll("button")]
+            .find((el) => /^(import|fetch|parse)/i.test(el.textContent.trim()));
+          if (importBtn) importBtn.click();
+        }, 150);
+      }, 150);
+    }, 300);
+  });
   </script>
 
   <style>
